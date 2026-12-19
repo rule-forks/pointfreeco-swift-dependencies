@@ -27,6 +27,11 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/rule-codes/dependency", branch: "main"),
         .package(url: "https://github.com/rule-codes/environment", branch: "main", traits: ["Dependency"]),
+        .package(url: "https://github.com/rule-codes/clock", branch: "main", traits: ["Dependency"]),
+        .package(url: "https://github.com/rule-codes/random", branch: "main", traits: ["Dependency"]),
+        .package(url: "https://github.com/rule-codes/locale", branch: "main", traits: ["Dependency"]),
+        .package(url: "https://github.com/rule-codes/time", branch: "main", traits: ["Dependency"]),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-4122", branch: "main"),
         .package(url: "https://github.com/rule-forks/pointfreeco-combine-schedulers", branch: "main"),
         .package(url: "https://github.com/rule-forks/pointfreeco-swift-clocks", branch: "main"),
         .package(url: "https://github.com/rule-forks/pointfreeco-swift-concurrency-extras", branch: "main"),
@@ -45,6 +50,11 @@ let package = Package(
             dependencies: [
                 .product(name: "Dependency", package: "dependency"),
                 .product(name: "Environment Dependency", package: "environment"),
+                .product(name: "Clock Dependency", package: "clock"),
+                .product(name: "Random Dependency", package: "random"),
+                .product(name: "Locale Dependency", package: "locale"),
+                .product(name: "Time Dependency", package: "time"),
+                .product(name: "IETF RFC 4122 Dependency", package: "ietf-rfc-4122"),
                 .product(
                     name: "Clocks",
                     package: "pointfreeco-swift-clocks",
@@ -142,7 +152,6 @@ for target in package.targets where [.macro, .test].contains(target.type) {
             .enableUpcomingFeature("ImmutableWeakCaptures"),
             .enableUpcomingFeature("InferIsolatedConformances"),
             .enableUpcomingFeature("InternalImportsByDefault"),
-            .enableUpcomingFeature("MemberImportVisibility"),
             .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
         ]
 }

@@ -13,7 +13,7 @@
       )
       func uuid(value: Int) {
         @Dependency(\.uuid) var uuid
-        #expect(uuid() == UUID(0))
+        #expect(uuid() == UUID(0).ietf)
       }
     #else
       @Test(
@@ -24,10 +24,10 @@
       func uuid(value: Int) {
         @Dependency(\.uuid) var uuid
         if value == 1 {
-          #expect(uuid() == UUID(0))
+          #expect(uuid() == UUID(0).ietf)
         } else {
           withKnownIssue {
-            #expect(uuid() == UUID(0))
+            #expect(uuid() == UUID(0).ietf)
           }
         }
       }

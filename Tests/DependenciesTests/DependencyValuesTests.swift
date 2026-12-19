@@ -384,7 +384,7 @@ final class DependencyValuesTests: XCTestCase {
         )
         XCTAssertEqual(
           DependencyValues._current.uuid(),
-          UUID(uuidString: "00000000-0000-0000-0000-000000000000")!
+          UUID(uuidString: "00000000-0000-0000-0000-000000000000")!.ietf
         )
         XCTAssertEqual(DependencyValues._current.context, .test)
       }
@@ -404,7 +404,7 @@ final class DependencyValuesTests: XCTestCase {
         )
         XCTAssertEqual(
           DependencyValues._current.uuid(),
-          UUID(uuidString: "00000000-0000-0000-0000-000000000000")!
+          UUID(uuidString: "00000000-0000-0000-0000-000000000000")!.ietf
         )
         XCTAssertEqual(DependencyValues._current.context, .test)
         try await Task.sleep(nanoseconds: 0)

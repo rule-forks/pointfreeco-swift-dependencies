@@ -14,10 +14,17 @@ Code that is written against Point-Free's library builds against this one when i
 | `DependencyValues`: the overrides, `merging`, the context a scope sets | A `Dependency.Values`, which the struct wraps. The context that was set is its mode, read back with `Dependency.Scope.chosen` |
 | A default value, made once and kept; a value set by `prepareDependencies`; whether a dependency was read; `resetCache()` | A `Dependency.Context.Root`, its `keeps(_:mode:)` and its `clear()`. There is one root for each Swift Testing test and one for XCTest, emptied when a test case starts |
 | The context without a scope: test values in a test, preview values in a preview | `Dependency.Context.detect()` of rule.codes' [environment](https://github.com/rule-codes/environment) |
-| `continuousClock`, `suspendingClock`, `mainQueue`, `mainRunLoop` | Point-Free's keys over the forks [pointfreeco-swift-clocks](https://github.com/rule-forks/pointfreeco-swift-clocks) and [pointfreeco-combine-schedulers](https://github.com/rule-forks/pointfreeco-combine-schedulers) |
+| `date` | `now` of rule.codes' [clock](https://github.com/rule-codes/clock) (`Clock Dependency`), read as `Date(now)` through `Time Foundation Integration`. `DateGenerator` is Point-Free's type |
+| `uuid` | `uuid` of rule.codes' [ietf-rfc-4122](https://github.com/rule-codes/ietf-rfc-4122) (`IETF RFC 4122 Dependency`). It gives an `IETF.RFC.4122.UUID`, not a Foundation `UUID`. `UUID(Int)` stays here |
+| `withRandomNumberGenerator` | `random` of rule.codes' [random](https://github.com/rule-codes/random) (`Random Dependency`). The generator that the closure gets reads from it |
+| `locale`, `preferredLocales` | `locale` and `preferredLocales` of rule.codes' [locale](https://github.com/rule-codes/locale) (`Locale Dependency`). A Foundation locale that rule.codes' `Locale` cannot hold (variants, extensions) keeps its language, script and region there |
+| `timeZone` | `timeZone` of rule.codes' [time](https://github.com/rule-codes/time) (`Time Dependency`). A zone rule cannot become a Foundation `TimeZone`, so this package keeps the Foundation zone and sets the rule from it |
+| `continuousClock`, `suspendingClock` | `continuousClock` and `suspendingClock` of rule.codes' [clock](https://github.com/rule-codes/clock). A Point-Free clock that is set is wrapped. The test value is rule.codes' immediate clock, not `UnimplementedClock` |
+| `mainQueue`, `mainRunLoop` | Point-Free's keys over the fork [pointfreeco-combine-schedulers](https://github.com/rule-forks/pointfreeco-combine-schedulers) |
 | `DependencyKey`, `TestDependencyKey`, `DependencyContext`, `@Dependency`, `withDependencies(from:)`, the issues the library reports | Point-Free's code. A Point-Free key is not a `Dependency.Key`: its default `testValue` reports an issue, a key without a live value is served in a live context with an issue where dependency stops the program, and the key type need not be `Sendable` |
 | The rule that a dependency is prepared once and not after it was read | Point-Free's code, with a table of which preparation set a dependency: a root of dependency takes the latest prepared value |
-| The built-in values (`date`, `uuid`, `withRandomNumberGenerator`, `locale`, `timeZone`, `calendar`, `urlSession`, `notificationCenter`, `openURL`, `assert`, `assertionFailure`, `precondition`, `fireAndForget`, `context`) | Point-Free's code: rule.codes keeps its keys beside their types, not in dependency ([rule-codes/Issues#162](https://github.com/rule-codes/Issues/issues/162)). `calendar` is Point-Free's key, not `Dependency.Values.calendar` of dependency, which is not a Point-Free key |
+| `calendar`, `urlSession`, `notificationCenter`, `openURL`, `assert`, `assertionFailure`, `precondition`, `fireAndForget` | Point-Free's code: rule.codes holds no such value ([rule-codes/Issues#162](https://github.com/rule-codes/Issues/issues/162)). `calendar` is the Foundation `Calendar`, not `Calendar<Date>` of rule.codes' calendar |
+| `context` | `Dependency.Context` of rule.codes' dependency, as `DependencyContext` |
 | The SwiftUI parts (`Dependency` as a `DynamicProperty`, `EnvironmentValues.dependencies`, `dependency(_:_:)` on `View` and `Scene`, the preview traits), the deprecated names, the XCTest observer | Point-Free's code |
 | `DependenciesMacros`: `@DependencyClient`, `@DependencyEndpoint`, `@DependencyEntry` | Point-Free's code, over [swift-syntax](https://github.com/swiftlang/swift-syntax) |
 | `DependenciesTestSupport`: `.dependency(_:_:)`, `.dependency(_:)`, `.dependencies`, `.dependencies { }`, `@Dependency(_:as:)` | Point-Free's code |
@@ -52,6 +59,10 @@ No rule.codes package depends on this one.
 - A context that `prepareDependencies` sets is not the mode that rule.codes code reads: it is a prepared value of Point-Free's key. A context that `withDependencies` sets is.
 - `@_spi(Internals)`: `cachedValues.cached` holds which preparation set a dependency, not the values; the values are in the roots. Emptying `cached` by hand does not empty the roots; `resetCache()` does.
 - The floor is that of rule.codes: Swift 6.4 and macOS, iOS, tvOS, watchOS and visionOS 27. Point-Free's 1.17.2 also asks for Swift 6.4, with macOS 12, iOS 15, tvOS 15 and watchOS 9. Linux, Windows, Android and WebAssembly are not checked.
+
+- `uuid()` gives an `IETF.RFC.4122.UUID`, and `UUIDGenerator` does not exist. Code that reads `uuid` imports `IETF_RFC_4122_Dependency` where it names the generator's members; `Dependencies` does not re-export it, because that module re-exports `Dependency`.
+- `prepareDependencies` of `date`, `uuid`, `withRandomNumberGenerator`, `locale`, `preferredLocales`, `timeZone`, `continuousClock` and `suspendingClock` sets Point-Free's key, not the value that rule.codes code reads. `withDependencies` sets both.
+- The default `testValue` of `continuousClock` and `suspendingClock` is rule.codes' immediate clock. It does not report an issue as `UnimplementedClock` does, and the default `testValue` of `withRandomNumberGenerator` is seeded, not the system generator.
 
 ## License
 
