@@ -7,7 +7,7 @@ extension DependencyValues {
         get { self[ContinuousKey.self] }
         set {
             self[ContinuousKey.self] = newValue
-            if !DependencyValues.isPreparing { storage.continuousClock = bridged(newValue) }
+            if !DependencyValues.isPreparing { storage.continuous = bridged(newValue) }
         }
     }
 
@@ -15,7 +15,7 @@ extension DependencyValues {
         get { self[SuspendingKey.self] }
         set {
             self[SuspendingKey.self] = newValue
-            if !DependencyValues.isPreparing { storage.suspendingClock = bridged(newValue) }
+            if !DependencyValues.isPreparing { storage.suspending = bridged(newValue) }
         }
     }
 }
@@ -23,15 +23,15 @@ extension DependencyValues {
 @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
 extension DependencyValues {
     private enum ContinuousKey: DependencyKey {
-        static var liveValue: any _Concurrency::Clock<Duration> { Lowered.value(.live) { $0.continuousClock } }
-        static var previewValue: any _Concurrency::Clock<Duration> { Lowered.value(.preview) { $0.continuousClock } }
-        static var testValue: any _Concurrency::Clock<Duration> { Lowered.value(.test) { $0.continuousClock } }
+        static var liveValue: any _Concurrency::Clock<Duration> { Lowered.value(.live) { $0.continuous } }
+        static var previewValue: any _Concurrency::Clock<Duration> { Lowered.value(.preview) { $0.continuous } }
+        static var testValue: any _Concurrency::Clock<Duration> { Lowered.value(.test) { $0.continuous } }
     }
 
     private enum SuspendingKey: DependencyKey {
-        static var liveValue: any _Concurrency::Clock<Duration> { Lowered.value(.live) { $0.suspendingClock } }
-        static var previewValue: any _Concurrency::Clock<Duration> { Lowered.value(.preview) { $0.suspendingClock } }
-        static var testValue: any _Concurrency::Clock<Duration> { Lowered.value(.test) { $0.suspendingClock } }
+        static var liveValue: any _Concurrency::Clock<Duration> { Lowered.value(.live) { $0.suspending } }
+        static var previewValue: any _Concurrency::Clock<Duration> { Lowered.value(.preview) { $0.suspending } }
+        static var testValue: any _Concurrency::Clock<Duration> { Lowered.value(.test) { $0.suspending } }
     }
 }
 

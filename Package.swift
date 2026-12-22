@@ -54,6 +54,8 @@ let package = Package(
                 .product(name: "Random Dependency", package: "random"),
                 .product(name: "Locale Dependency", package: "locale"),
                 .product(name: "Time Dependency", package: "time"),
+                .product(name: "Time", package: "time", condition: .when(traits: ["Foundation"])),
+                .product(name: "Time Foundation Integration", package: "time", condition: .when(traits: ["Foundation"])),
                 .product(name: "IETF RFC 4122 Dependency", package: "ietf-rfc-4122"),
                 .product(
                     name: "Clocks",

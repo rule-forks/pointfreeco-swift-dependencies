@@ -1,6 +1,8 @@
 #if Foundation
     public import Foundation
+    import Time
     import Time_Dependency
+    import Time_Foundation_Integration
 
     extension DependencyValues {
         public var timeZone: TimeZone {

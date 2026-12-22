@@ -1,7 +1,9 @@
 #if Foundation
     import Clock_Dependency
     public import Foundation
+    import Time
     import Time_Dependency
+    import Time_Foundation_Integration
 
     extension DependencyValues {
         public var date: DateGenerator {
