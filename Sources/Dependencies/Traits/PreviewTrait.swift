@@ -63,7 +63,7 @@
                 preparation = Preparation(previewID: previewID)
                 Self.preparation = preparation
             }
-            do {
+            do throws(any Swift.Error) {
                 try Dependencies.prepareDependencies(preparationID: preparation.id, operation)
                 error = nil
             } catch {
