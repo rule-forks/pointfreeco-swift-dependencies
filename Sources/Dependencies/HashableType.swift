@@ -1,7 +1,3 @@
-#if canImport(SwiftUI)
-    public import SwiftUI
-#endif
-
 package struct HashableType<T>: Hashable, Sendable {
     package let fileID: StaticString
     package let filePath: StaticString
