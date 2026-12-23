@@ -131,8 +131,8 @@ public final class CachedValues: @unchecked Sendable {
     }
 
     func value<Key: TestDependencyKey>(
-        for key: Key.Type,
         context: DependencyContext,
+        for key: Key.Type,
         fileID: StaticString = #fileID,
         filePath: StaticString = #filePath,
         function: StaticString = #function,
