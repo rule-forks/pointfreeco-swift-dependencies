@@ -1,7 +1,7 @@
 #if canImport(SwiftUI)
+    import Dependencies_SwiftUI
     public import Foundation
     import IssueReporting
-    import SwiftUI
 
     extension DependencyValues {
         @available(iOS 14, macOS 11, tvOS 14, watchOS 7, *)
@@ -26,24 +26,7 @@
     @available(iOS 14, macOS 11, tvOS 14, watchOS 7, *)
     extension OpenURLKey {
         static let liveValue = OpenURLEffect { url in
-            let stream = AsyncStream<Bool> { continuation in
-                let task = Task { @MainActor in
-                    #if os(watchOS)
-                        EnvironmentValues().openURL(url)
-                        continuation.yield(true)
-                        continuation.finish()
-                    #else
-                        EnvironmentValues().openURL(url) { canOpen in
-                            continuation.yield(canOpen)
-                            continuation.finish()
-                        }
-                    #endif
-                }
-                continuation.onTermination = { @Sendable _ in
-                    task.cancel()
-                }
-            }
-            return await stream.first(where: { _ in true }) ?? false
+            await openURL(url)
         }
         static let testValue = OpenURLEffect { _ in
             reportIssue(#"Unimplemented: @Dependency(\.openURL)"#)

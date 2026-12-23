@@ -46,8 +46,15 @@ let package = Package(
             ]
         ),
         .target(
+            name: "Dependencies SwiftUI"
+        ),
+        .target(
             name: "Dependencies",
             dependencies: [
+                .target(
+                    name: "Dependencies SwiftUI",
+                    condition: .when(platforms: [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS])
+                ),
                 .product(name: "Dependency", package: "dependency"),
                 .product(name: "Environment Dependency", package: "environment"),
                 .product(name: "Clock Dependency", package: "clock"),
