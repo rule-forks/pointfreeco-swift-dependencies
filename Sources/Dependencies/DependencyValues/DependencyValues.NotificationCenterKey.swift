@@ -8,10 +8,13 @@
                 set { self[NotificationCenterKey.self] = newValue }
             }
 
-            private enum NotificationCenterKey: DependencyKey {
-                static let liveValue = NotificationCenter.default
-                static var testValue: NotificationCenter { NotificationCenter() }
-            }
+            fileprivate enum NotificationCenterKey: DependencyKey {}
+        }
+
+        extension DependencyValues.NotificationCenterKey {
+            static let liveValue = NotificationCenter.default
+
+            static var testValue: NotificationCenter { NotificationCenter() }
         }
     #endif
 #endif

@@ -9,7 +9,9 @@ public import SwiftSyntaxMacros
     import SwiftSyntaxMacroExpansion
 #endif
 
-public enum DependencyEndpointMacro: AccessorMacro, PeerMacro {
+public enum DependencyEndpointMacro: AccessorMacro, PeerMacro {}
+
+extension DependencyEndpointMacro {
     public static func expansion<D: DeclSyntaxProtocol, C: MacroExpansionContext>(
         of node: AttributeSyntax,
         providingAccessorsOf declaration: D,

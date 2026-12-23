@@ -15,11 +15,14 @@
                 set { self[MainQueueKey.self] = newValue }
             }
 
-            private enum MainQueueKey: DependencyKey {
-                static let liveValue = AnySchedulerOf<DispatchQueue>.main
-                static let testValue = AnySchedulerOf<DispatchQueue>
-                    .unimplemented(#"@Dependency(\.mainQueue)"#)
-            }
+            fileprivate enum MainQueueKey: DependencyKey {}
+        }
+
+        extension DependencyValues.MainQueueKey {
+            static let liveValue = AnySchedulerOf<DispatchQueue>.main
+
+            static let testValue = AnySchedulerOf<DispatchQueue>
+                .unimplemented(#"@Dependency(\.mainQueue)"#)
         }
     #endif
 #endif

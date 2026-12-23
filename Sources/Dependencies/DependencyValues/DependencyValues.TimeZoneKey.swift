@@ -13,8 +13,10 @@
             }
         }
 
-        private enum TimeZoneKey: DependencyKey {
-            static var liveValue: TimeZone { .autoupdatingCurrent }
-        }
+        fileprivate enum TimeZoneKey: DependencyKey {}
+    }
+
+    extension DependencyValues.TimeZoneKey {
+        static var liveValue: TimeZone { .autoupdatingCurrent }
     }
 #endif

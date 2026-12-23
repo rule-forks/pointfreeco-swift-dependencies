@@ -15,10 +15,13 @@
                 set { self[MainRunLoopKey.self] = newValue }
             }
 
-            private enum MainRunLoopKey: DependencyKey {
-                static let liveValue = AnySchedulerOf<RunLoop>.main
-                static let testValue = AnySchedulerOf<RunLoop>.unimplemented(#"@Dependency(\.mainRunLoop)"#)
-            }
+            fileprivate enum MainRunLoopKey: DependencyKey {}
+        }
+
+        extension DependencyValues.MainRunLoopKey {
+            static let liveValue = AnySchedulerOf<RunLoop>.main
+
+            static let testValue = AnySchedulerOf<RunLoop>.unimplemented(#"@Dependency(\.mainRunLoop)"#)
         }
     #endif
 #endif

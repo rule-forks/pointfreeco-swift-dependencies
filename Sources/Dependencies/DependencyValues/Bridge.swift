@@ -22,17 +22,27 @@ extension DependencyValues {
 
 @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
 extension DependencyValues {
-    private enum ContinuousKey: DependencyKey {
-        static var liveValue: any _Concurrency::Clock<Duration> { Lowered.value(.live) { $0.continuous } }
-        static var previewValue: any _Concurrency::Clock<Duration> { Lowered.value(.preview) { $0.continuous } }
-        static var testValue: any _Concurrency::Clock<Duration> { Lowered.value(.test) { $0.continuous } }
-    }
+    fileprivate enum ContinuousKey: DependencyKey {}
 
-    private enum SuspendingKey: DependencyKey {
-        static var liveValue: any _Concurrency::Clock<Duration> { Lowered.value(.live) { $0.suspending } }
-        static var previewValue: any _Concurrency::Clock<Duration> { Lowered.value(.preview) { $0.suspending } }
-        static var testValue: any _Concurrency::Clock<Duration> { Lowered.value(.test) { $0.suspending } }
-    }
+    fileprivate enum SuspendingKey: DependencyKey {}
+}
+
+@available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
+extension DependencyValues.ContinuousKey {
+    static var liveValue: any _Concurrency::Clock<Duration> { Lowered.value(.live) { $0.continuous } }
+
+    static var previewValue: any _Concurrency::Clock<Duration> { Lowered.value(.preview) { $0.continuous } }
+
+    static var testValue: any _Concurrency::Clock<Duration> { Lowered.value(.test) { $0.continuous } }
+}
+
+@available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
+extension DependencyValues.SuspendingKey {
+    static var liveValue: any _Concurrency::Clock<Duration> { Lowered.value(.live) { $0.suspending } }
+
+    static var previewValue: any _Concurrency::Clock<Duration> { Lowered.value(.preview) { $0.suspending } }
+
+    static var testValue: any _Concurrency::Clock<Duration> { Lowered.value(.test) { $0.suspending } }
 }
 
 @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)

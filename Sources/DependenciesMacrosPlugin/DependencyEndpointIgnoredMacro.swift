@@ -9,7 +9,9 @@ public import SwiftSyntaxMacros
     import SwiftSyntaxMacroExpansion
 #endif
 
-public struct DependencyEndpointIgnoredMacro: AccessorMacro {
+public struct DependencyEndpointIgnoredMacro: AccessorMacro {}
+
+extension DependencyEndpointIgnoredMacro {
     public static func expansion<
         Context: MacroExpansionContext,
         Declaration: DeclSyntaxProtocol

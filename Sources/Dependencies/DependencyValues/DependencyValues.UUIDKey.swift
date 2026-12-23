@@ -28,9 +28,13 @@ extension DependencyValues {
         }
     }
 
-    private enum UUIDKey: DependencyKey {
-        static var liveValue: IETF.RFC.`4122`.UUID.Generator { Lowered.value(.live) { $0.uuid } }
-        static var previewValue: IETF.RFC.`4122`.UUID.Generator { Lowered.value(.preview) { $0.uuid } }
-        static var testValue: IETF.RFC.`4122`.UUID.Generator { Lowered.value(.test) { $0.uuid } }
-    }
+    fileprivate enum UUIDKey: DependencyKey {}
+}
+
+extension DependencyValues.UUIDKey {
+    static var liveValue: IETF.RFC.`4122`.UUID.Generator { Lowered.value(.live) { $0.uuid } }
+
+    static var previewValue: IETF.RFC.`4122`.UUID.Generator { Lowered.value(.preview) { $0.uuid } }
+
+    static var testValue: IETF.RFC.`4122`.UUID.Generator { Lowered.value(.test) { $0.uuid } }
 }

@@ -24,11 +24,15 @@
             }
         }
 
-        private enum WallKey: DependencyKey {
-            static var liveValue: Clock.Wall { Lowered.value(.live) { $0.now } }
-            static var previewValue: Clock.Wall { Lowered.value(.preview) { $0.now } }
-            static var testValue: Clock.Wall { Lowered.value(.test) { $0.now } }
-        }
+        fileprivate enum WallKey: DependencyKey {}
+    }
+
+    extension DependencyValues.WallKey {
+        static var liveValue: Clock.Wall { Lowered.value(.live) { $0.now } }
+
+        static var previewValue: Clock.Wall { Lowered.value(.preview) { $0.now } }
+
+        static var testValue: Clock.Wall { Lowered.value(.test) { $0.now } }
     }
 
     public struct DateGenerator: Sendable {

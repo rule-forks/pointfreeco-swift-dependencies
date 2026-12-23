@@ -1,7 +1,7 @@
 import Dependency
 import Environment_Dependency
 public import Foundation
-public import IssueReporting
+import IssueReporting
 
 #if os(Windows)
     import WinSDK
@@ -16,59 +16,20 @@ public import IssueReporting
 // SAFETY: `lock` guards `cached`, `roots` and `prepared`; this package holds it at every use, as SPI users must.
 @_spi(Internals)
 public final class CachedValues: @unchecked Sendable {
-    public struct CacheKey: Hashable, Sendable {
-        let id: TypeIdentifier
-        let context: DependencyContext
-        let testIdentifier: TestContext.Testing.Test.ID?
-        let root: ObjectIdentifier?
+    // SAFETY: dependencies are read synchronously, so no actor; recursive, as making one value may read another.
+    public let lock = NSRecursiveLock()
+    public var cached = [CacheKey: CachedValue]()
+    private var roots = [TestContext.Testing.Test.ID?: __DependencyContext.Root]()
+    private var prepared = [ObjectIdentifier: __DependencyContext.Root]()
+}
 
-        init(id: TypeIdentifier, context: DependencyContext) {
-            self.id = id
-            self.context = context
-            self.root = CachedValues.bound.map { ObjectIdentifier($0) }
-            switch TestContext.current {
-            case .swiftTesting(.some(let testing)):
-                self.testIdentifier = testing.test.id
-
-            default:
-                self.testIdentifier = nil
-            }
-        }
-    }
-
-    enum Key: __Dependency.Key {
-        static let liveValue = CachedValues()
-    }
-
-    public struct CachedValue {
-        let preparationID: Foundation.UUID?
-    }
-
-    enum Scoped {}
-    enum Live {}
-    enum Preview {}
-    enum Test {}
-
-    enum Slot<Key: TestDependencyKey, Context>: __Dependency.Key {
-        static var liveValue: Key.Value {
-            ((Key.self as? any DependencyKey.Type)?.liveValue as? Key.Value) ?? Key.testValue
-        }
-        static var previewValue: Key.Value { Key.previewValue }
-        static var testValue: Key.Value { Key.testValue }
-    }
-
+extension CachedValues {
     @TaskLocal static var own: __DependencyContext.Root?
 
     static var bound: __DependencyContext.Root? {
         let root = __DependencyContext.root
         return root === __DependencyContext.Root.process || root === own ? nil : root
     }
-
-    // SAFETY: dependencies are read synchronously, so no actor; recursive, as making one value may read another.
-    public let lock = NSRecursiveLock()
-    public var cached = [CacheKey: CachedValue]()
-    private var roots = [TestContext.Testing.Test.ID?: __DependencyContext.Root]()
-    private var prepared = [ObjectIdentifier: __DependencyContext.Root]()
 
     public func resetCache() {
         lock.lock()

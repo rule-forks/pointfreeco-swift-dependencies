@@ -33,6 +33,9 @@ import IssueReporting
         internal init(_ resetCache: @convention(c) () -> Void) {
             self.resetCache = resetCache
         }
+    }
+
+    extension TestObserver {
         public func testCaseWillStart(_ testCase: XCTestCase) {
             self.resetCache()
         }

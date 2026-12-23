@@ -10,11 +10,15 @@ extension DependencyValues {
         }
     }
 
-    private enum RandomKey: DependencyKey {
-        static var liveValue: Random.Shared { Lowered.value(.live) { $0.random } }
-        static var previewValue: Random.Shared { Lowered.value(.preview) { $0.random } }
-        static var testValue: Random.Shared { Lowered.value(.test) { $0.random } }
-    }
+    fileprivate enum RandomKey: DependencyKey {}
+}
+
+extension DependencyValues.RandomKey {
+    static var liveValue: Random.Shared { Lowered.value(.live) { $0.random } }
+
+    static var previewValue: Random.Shared { Lowered.value(.preview) { $0.random } }
+
+    static var testValue: Random.Shared { Lowered.value(.test) { $0.random } }
 }
 
 public struct WithRandomNumberGenerator: Sendable {
@@ -47,18 +51,6 @@ extension WithRandomNumberGenerator {
         init(_ shared: Random.Shared) {
             self.shared = shared
         }
-
-        mutating func next() -> UInt64 {
-            var bytes = [UInt8](repeating: 0, count: 8)
-            var typed = bytes.mutableSpan
-            var span = typed.mutableBytes
-            do throws(Random.Error) {
-                try shared.fill(&span)
-            } catch {
-                return 0
-            }
-            return bytes.enumerated().reduce(0) { $0 | UInt64($1.element) << (8 * UInt64($1.offset)) }
-        }
     }
 
     fileprivate struct Adapter: Random.Generator, Sendable {
@@ -67,16 +59,32 @@ extension WithRandomNumberGenerator {
         init(_ base: some RandomNumberGenerator & Sendable) {
             self.base = base
         }
+    }
+}
 
-        mutating func fill(_ bytes: inout MutableRawSpan) throws(Random.Error) {
-            var offset = 0
-            while offset < bytes.byteCount {
-                var word = base.next()
-                for _ in 0..<min(8, bytes.byteCount - offset) {
-                    bytes.storeBytes(of: UInt8(truncatingIfNeeded: word), toByteOffset: offset, as: UInt8.self)
-                    word >>= 8
-                    offset += 1
-                }
+extension WithRandomNumberGenerator.Bridge {
+    mutating func next() -> UInt64 {
+        var bytes = [UInt8](repeating: 0, count: 8)
+        var typed = bytes.mutableSpan
+        var span = typed.mutableBytes
+        do throws(Random.Error) {
+            try shared.fill(&span)
+        } catch {
+            return 0
+        }
+        return bytes.enumerated().reduce(0) { $0 | UInt64($1.element) << (8 * UInt64($1.offset)) }
+    }
+}
+
+extension WithRandomNumberGenerator.Adapter {
+    mutating func fill(_ bytes: inout MutableRawSpan) throws(Random.Error) {
+        var offset = 0
+        while offset < bytes.byteCount {
+            var word = base.next()
+            for _ in 0..<min(8, bytes.byteCount - offset) {
+                bytes.storeBytes(of: UInt8(truncatingIfNeeded: word), toByteOffset: offset, as: UInt8.self)
+                word >>= 8
+                offset += 1
             }
         }
     }

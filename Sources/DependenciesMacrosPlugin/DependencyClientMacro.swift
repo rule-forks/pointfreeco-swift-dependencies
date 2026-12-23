@@ -8,7 +8,9 @@ public import SwiftSyntaxMacros
     import SwiftSyntaxMacroExpansion
 #endif
 
-public enum DependencyClientMacro: MemberAttributeMacro, MemberMacro {
+public enum DependencyClientMacro: MemberAttributeMacro, MemberMacro {}
+
+extension DependencyClientMacro {
     public static func expansion<D: DeclGroupSyntax, M: DeclSyntaxProtocol, C: MacroExpansionContext>(
         of node: AttributeSyntax,
         attachedTo declaration: D,
@@ -305,7 +307,9 @@ private enum Access: Comparable {
         }
         return nil
     }
+}
 
+extension Access {
     var token: TokenSyntax? {
         switch self {
         case .private:

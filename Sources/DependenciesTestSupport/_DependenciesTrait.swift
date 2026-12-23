@@ -7,10 +7,13 @@
         @_documentation(visibility: private)
         public struct _DependenciesTrait: TestScoping, TestTrait, SuiteTrait {
             let updateValues: @Sendable (inout DependencyValues) async throws -> Void
+        }
 
+        extension _DependenciesTrait {
             @TaskLocal static var isRoot = true
 
             public var isRecursive: Bool { true }
+
             public func provideScope(
                 for test: Test,
                 testCase: Test.Case?,

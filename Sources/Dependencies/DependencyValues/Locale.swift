@@ -24,22 +24,30 @@
             }
         }
 
-        private enum LocaleKey: DependencyKey {
-            static var liveValue: Foundation.Locale { Foundation.Locale(Lowered.value(.live) { $0.locale }) }
-            static var previewValue: Foundation.Locale { Foundation.Locale(Lowered.value(.preview) { $0.locale }) }
-            static var testValue: Foundation.Locale { Foundation.Locale(Lowered.value(.test) { $0.locale }) }
+        fileprivate enum LocaleKey: DependencyKey {}
+
+        fileprivate enum PreferredLocalesKey: DependencyKey {}
+    }
+
+    extension DependencyValues.LocaleKey {
+        static var liveValue: Foundation.Locale { Foundation.Locale(Lowered.value(.live) { $0.locale }) }
+
+        static var previewValue: Foundation.Locale { Foundation.Locale(Lowered.value(.preview) { $0.locale }) }
+
+        static var testValue: Foundation.Locale { Foundation.Locale(Lowered.value(.test) { $0.locale }) }
+    }
+
+    extension DependencyValues.PreferredLocalesKey {
+        static var liveValue: [Foundation.Locale] {
+            Lowered.value(.live) { $0.preferredLocales }.map { Foundation.Locale($0) }
         }
 
-        private enum PreferredLocalesKey: DependencyKey {
-            static var liveValue: [Foundation.Locale] {
-                Lowered.value(.live) { $0.preferredLocales }.map { Foundation.Locale($0) }
-            }
-            static var previewValue: [Foundation.Locale] {
-                Lowered.value(.preview) { $0.preferredLocales }.map { Foundation.Locale($0) }
-            }
-            static var testValue: [Foundation.Locale] {
-                Lowered.value(.test) { $0.preferredLocales }.map { Foundation.Locale($0) }
-            }
+        static var previewValue: [Foundation.Locale] {
+            Lowered.value(.preview) { $0.preferredLocales }.map { Foundation.Locale($0) }
+        }
+
+        static var testValue: [Foundation.Locale] {
+            Lowered.value(.test) { $0.preferredLocales }.map { Foundation.Locale($0) }
         }
     }
 

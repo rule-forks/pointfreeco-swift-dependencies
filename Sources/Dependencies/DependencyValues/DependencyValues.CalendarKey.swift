@@ -7,8 +7,10 @@
             set { self[CalendarKey.self] = newValue }
         }
 
-        private enum CalendarKey: DependencyKey {
-            static var liveValue: Calendar { .autoupdatingCurrent }
-        }
+        fileprivate enum CalendarKey: DependencyKey {}
+    }
+
+    extension DependencyValues.CalendarKey {
+        static var liveValue: Calendar { .autoupdatingCurrent }
     }
 #endif

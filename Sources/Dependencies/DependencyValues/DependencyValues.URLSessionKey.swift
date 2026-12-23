@@ -13,13 +13,16 @@
             set { self[URLSessionKey.self] = newValue }
         }
 
-        private enum URLSessionKey: DependencyKey {
-            static let liveValue = URLSession.shared
-            static var testValue: URLSession {
-                let configuration = URLSessionConfiguration.ephemeral
-                configuration.protocolClasses = [UnimplementedURLProtocol.self]
-                return URLSession(configuration: configuration)
-            }
+        fileprivate enum URLSessionKey: DependencyKey {}
+    }
+
+    extension DependencyValues.URLSessionKey {
+        static let liveValue = URLSession.shared
+
+        static var testValue: URLSession {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.protocolClasses = [UnimplementedURLProtocol.self]
+            return URLSession(configuration: configuration)
         }
     }
 

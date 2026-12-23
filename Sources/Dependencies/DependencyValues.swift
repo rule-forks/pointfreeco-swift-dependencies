@@ -14,11 +14,6 @@ import IssueReporting
 #endif
 
 public struct DependencyValues: Sendable {
-    #if DEBUG
-        @TaskLocal static var currentDependency = CurrentDependency()
-        @TaskLocal static var isSetting = false
-    #endif
-
     var storage: __Dependency.Values
 
     init(storage: __Dependency.Values) {
@@ -35,6 +30,13 @@ public struct DependencyValues: Sendable {
         self.init()
         self.context = context
     }
+}
+
+extension DependencyValues {
+    #if DEBUG
+        @TaskLocal static var currentDependency = CurrentDependency()
+        @TaskLocal static var isSetting = false
+    #endif
 }
 
 let defaultContext: DependencyContext = {

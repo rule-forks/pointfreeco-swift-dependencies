@@ -321,21 +321,23 @@ public func withEscapedDependencies<R>(
 extension DependencyValues {
     public struct Continuation: Sendable {
         let dependencies = DependencyValues._current
+    }
+}
 
-        public func yield<R>(_ operation: () throws -> R) rethrows -> R {
-            try withDependencies {
-                $0 = dependencies
-            } operation: {
-                try operation()
-            }
+extension DependencyValues.Continuation {
+    public func yield<R>(_ operation: () throws -> R) rethrows -> R {
+        try withDependencies {
+            $0 = dependencies
+        } operation: {
+            try operation()
         }
+    }
 
-        public func yield<R>(_ operation: () async throws -> R) async rethrows -> R {
-            try await withDependencies {
-                $0 = dependencies
-            } operation: {
-                try await operation()
-            }
+    public func yield<R>(_ operation: () async throws -> R) async rethrows -> R {
+        try await withDependencies {
+            $0 = dependencies
+        } operation: {
+            try await operation()
         }
     }
 }
