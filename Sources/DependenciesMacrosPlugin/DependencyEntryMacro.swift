@@ -263,14 +263,14 @@ private func isInDependencyValuesExtension(
         return false
     }
     let extendedType = extensionDecl.extendedType
-    let name: String?
-    if let identifier = extendedType.as(IdentifierTypeSyntax.self) {
-        name = identifier.name.text
-    } else if let member = extendedType.as(MemberTypeSyntax.self) {
-        name = member.name.text
-    } else {
-        name = nil
-    }
+    let name: String? =
+        if let identifier = extendedType.as(IdentifierTypeSyntax.self) {
+            identifier.name.text
+        } else if let member = extendedType.as(MemberTypeSyntax.self) {
+            member.name.text
+        } else {
+            nil
+        }
     return name == "DependencyValues"
 }
 
