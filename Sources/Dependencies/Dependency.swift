@@ -146,19 +146,6 @@ extension Dependency: Sendable {}
     }
 #endif
 
-package struct HashableType<T>: Hashable, Sendable {
-    package let fileID: StaticString
-    package let filePath: StaticString
-    package let line: UInt
-    package let column: UInt
-    package init(fileID: StaticString, filePath: StaticString, line: UInt, column: UInt) {
-        self.fileID = fileID
-        self.filePath = filePath
-        self.line = line
-        self.column = column
-    }
-}
-
 extension DependencyValues {
     fileprivate subscript<Key: TestDependencyKey>(key key: HashableType<Key>) -> Key.Value {
         get {
@@ -182,23 +169,10 @@ extension DependencyValues {
     }
 }
 
-protocol _HasInitialValues {
-    var initialValues: DependencyValues { get }
-}
-
 extension Dependency {
 
     @_spi(DependencyInstallation)
     public mutating func install(_ values: DependencyValues) {
         installValues = values
-    }
-}
-
-extension HashableType {
-    package static func == (lhs: Self, rhs: Self) -> Bool {
-        true
-    }
-    package func hash(into hasher: inout Hasher) {
-        hasher.combine(ObjectIdentifier(T.self))
     }
 }
