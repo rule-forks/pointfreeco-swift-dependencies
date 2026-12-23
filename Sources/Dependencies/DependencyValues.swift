@@ -415,6 +415,7 @@ public final class CachedValues: @unchecked Sendable {
         return root === __DependencyContext.Root.process || root === own ? nil : root
     }
 
+    // SAFETY: dependencies are read synchronously, so no actor; recursive, as making one value may read another.
     public let lock = NSRecursiveLock()
     public var cached = [CacheKey: CachedValue]()
     private var roots = [TestContext.Testing.Test.ID?: __DependencyContext.Root]()
