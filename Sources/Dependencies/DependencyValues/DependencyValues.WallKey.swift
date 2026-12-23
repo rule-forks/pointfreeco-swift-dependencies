@@ -13,7 +13,11 @@
             }
             set {
                 let wall = Clock.Wall(read: {
-                    (try? Time.Instant(newValue())) ?? Time.Instant(secondsSinceUnixEpoch: 0)
+                    do {
+                        return try Time.Instant(newValue())
+                    } catch {
+                        return Time.Instant(secondsSinceUnixEpoch: 0)
+                    }
                 })
                 self[WallKey.self] = wall
                 if !DependencyValues.isPreparing { storage.now = wall }

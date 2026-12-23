@@ -52,10 +52,12 @@
     extension Locale::Locale {
         fileprivate init?(_ locale: Foundation.Locale) {
             for identifier in [locale.identifier(.bcp47), Self.simplified(locale)] {
-                guard let identifier, let tag = try? IETF.BCP.`47`.Tag(identifier) else { continue }
-                if let result = try? Locale::Locale(tag) {
-                    self = result
+                guard let identifier else { continue }
+                do {
+                    self = try Locale::Locale(IETF.BCP.`47`.Tag(identifier))
                     return
+                } catch {
+                    continue
                 }
             }
             return nil
