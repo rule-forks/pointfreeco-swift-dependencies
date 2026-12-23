@@ -59,11 +59,23 @@ let package = Package(
                 .product(name: "Environment Dependency", package: "environment"),
                 .product(name: "Clock Dependency", package: "clock"),
                 .product(name: "Random Dependency", package: "random"),
-                .product(name: "Locale Dependency", package: "locale"),
-                .product(name: "Time Dependency", package: "time"),
+                .product(
+                    name: "Locale Dependency",
+                    package: "locale",
+                    condition: .when(traits: ["Foundation"])
+                ),
+                .product(
+                    name: "Time Dependency",
+                    package: "time",
+                    condition: .when(traits: ["Foundation"])
+                ),
                 .product(name: "Time", package: "time", condition: .when(traits: ["Foundation"])),
                 .product(name: "Time Foundation Integration", package: "time", condition: .when(traits: ["Foundation"])),
-                .product(name: "IETF RFC 4122 Dependency", package: "ietf-rfc-4122"),
+                .product(
+                    name: "IETF RFC 4122 Dependency",
+                    package: "ietf-rfc-4122",
+                    condition: .when(traits: ["Foundation"])
+                ),
                 .product(
                     name: "Clocks",
                     package: "pointfreeco-swift-clocks",

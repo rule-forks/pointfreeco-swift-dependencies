@@ -6,7 +6,7 @@ A fork of `pointfreeco/swift-dependencies`. Not affiliated with `pointfreeco`.
 
 The API of Point-Free's [swift-dependencies](https://github.com/pointfreeco/swift-dependencies) 1.17.2, over rule.codes' [dependency](https://github.com/rule-codes/dependency).
 
-Code that is written against Point-Free's library builds against this one when its manifest changes the lines below. The modules are still `Dependencies`, `DependenciesMacros` and `DependenciesTestSupport`, and Point-Free's own tests of `Dependencies` pass against it.
+Code that is written against Point-Free's library builds against this one when its manifest changes the lines below. The modules are still `Dependencies`, `DependenciesMacros` and `DependenciesTestSupport`, and Point-Free's own tests pass against it, unchanged.
 
 | Point-Free's name | What gives it here |
 |---|---|
@@ -15,11 +15,11 @@ Code that is written against Point-Free's library builds against this one when i
 | A default value, made once and kept; a value set by `prepareDependencies`; whether a dependency was read; `resetCache()` | A `Dependency.Context.Root`, its `keeps(_:mode:)` and its `clear()`. There is one root for each Swift Testing test and one for XCTest, emptied when a test case starts |
 | The context without a scope: test values in a test, preview values in a preview | `Dependency.Context.detect()` of rule.codes' [environment](https://github.com/rule-codes/environment) |
 | `date` | `now` of rule.codes' [clock](https://github.com/rule-codes/clock) (`Clock Dependency`), read as `Date(now)` through `Time Foundation Integration`. `DateGenerator` is Point-Free's type |
-| `uuid` | `uuid` of rule.codes' [ietf-rfc-4122](https://github.com/rule-codes/ietf-rfc-4122) (`IETF RFC 4122 Dependency`). It gives an `IETF.RFC.4122.UUID`, not a Foundation `UUID`. `UUID(Int)` stays here |
+| `uuid` | `uuid` of rule.codes' [ietf-rfc-4122](https://github.com/rule-codes/ietf-rfc-4122) (`IETF RFC 4122 Dependency`), given as a Foundation `UUID`. `UUIDGenerator` is Point-Free's type, and `UUID(Int)` stays here |
 | `withRandomNumberGenerator` | `random` of rule.codes' [random](https://github.com/rule-codes/random) (`Random Dependency`). The generator that the closure gets reads from it |
-| `locale`, `preferredLocales` | `locale` and `preferredLocales` of rule.codes' [locale](https://github.com/rule-codes/locale) (`Locale Dependency`). A Foundation locale that rule.codes' `Locale` cannot hold (variants, extensions) keeps its language, script and region there |
+| `locale`, `preferredLocales` | Foundation's locales, as Point-Free gives them. A value that `withDependencies` sets is also set as `locale` and `preferredLocales` of rule.codes' [locale](https://github.com/rule-codes/locale) (`Locale Dependency`). A Foundation locale that rule.codes' `Locale` cannot hold (variants, extensions) keeps its language, script and region there |
 | `timeZone` | `timeZone` of rule.codes' [time](https://github.com/rule-codes/time) (`Time Dependency`). A zone rule cannot become a Foundation `TimeZone`, so this package keeps the Foundation zone and sets the rule from it |
-| `continuousClock`, `suspendingClock` | `continuousClock` and `suspendingClock` of rule.codes' [clock](https://github.com/rule-codes/clock). A Point-Free clock that is set is wrapped. The test value is rule.codes' immediate clock, not `UnimplementedClock` |
+| `continuousClock`, `suspendingClock` | `continuousClock` and `suspendingClock` of rule.codes' [clock](https://github.com/rule-codes/clock). A Point-Free clock that is set is wrapped. The test value is `UnimplementedClock` of the fork [pointfreeco-swift-clocks](https://github.com/rule-forks/pointfreeco-swift-clocks) |
 | `mainQueue`, `mainRunLoop` | Point-Free's keys over the fork [pointfreeco-combine-schedulers](https://github.com/rule-forks/pointfreeco-combine-schedulers) |
 | `DependencyKey`, `TestDependencyKey`, `DependencyContext`, `@Dependency`, `withDependencies(from:)`, the issues the library reports | Point-Free's code. A Point-Free key is not a `Dependency.Key`: its default `testValue` reports an issue, a key without a live value is served in a live context with an issue where dependency stops the program, and the key type need not be `Sendable` |
 | The rule that a dependency is prepared once and not after it was read | Point-Free's code, with a table of which preparation set a dependency: a root of dependency takes the latest prepared value |
@@ -48,21 +48,20 @@ swift package config set-mirror --original https://github.com/pointfreeco/swift-
 
 A dependency that names a version of the upstream then takes this fork's `main` as well, because the root package names that branch. A scratch package on Linux with Swift 6.4.2 proved these lines on 14 December 2026: with the mirror it builds, and without it SwiftPM refuses two packages with the same modules.
 
-Name the branch `main`: there are no version tags until rule.codes' packages have theirs. It needs Swift 6.4 and macOS, iOS, tvOS, watchOS or visionOS 27, or Linux; its tests pass on macOS and on Linux. The traits are Point-Free's: `Clocks`, `CombineSchedulers`, `Foundation` and `FoundationNetworking`, all on by default.
+Name the branch `main`: there are no version tags until rule.codes' packages have theirs. It needs Swift 6.4 and macOS, iOS, tvOS, watchOS or visionOS 27, or Linux. Point-Free's 1.17.2 also asks for Swift 6.4, with macOS 12, iOS 15, tvOS 15 and watchOS 9. Windows, Android and WebAssembly are not checked. The traits are Point-Free's: `Clocks`, `CombineSchedulers`, `Foundation` and `FoundationNetworking`, all on by default.
 
 No rule.codes package depends on this one.
 
+## Beside rule.codes' own code
+
+- A file that imports both `Dependencies` and rule.codes' `Dependency` finds the names `Dependency` and `withDependencies` ambiguous. `Dependencies` does not re-export `Dependency`.
+- `withDependencies` sets a value for Point-Free-style code and for rule.codes code. `prepareDependencies` of the context, `date`, `uuid`, `withRandomNumberGenerator`, `locale`, `preferredLocales`, `timeZone`, `continuousClock` and `suspendingClock` sets Point-Free's key only, not the value that rule.codes code reads.
+- In a test, a dependency that nobody set reports an issue when Point-Free-style code reads it, as in Point-Free's library. rule.codes code that reads its own `now`, `uuid`, `random` or clock gets that package's test value.
+
 ## What differs from Point-Free's package
 
-- `DependencyValues.$_current` does not exist. Point-Free's `_current` is a `@TaskLocal`, so its `$_current` is a `TaskLocal` that binds a scope of its own. Here the scope is `Dependency.Scope`, and `_current` is a computed property. Use `withDependencies { $0 = values } operation: { }` where Point-Free's code calls `DependencyValues.$_current.withValue(values) { }`. Swift does not take a property wrapper on a static property here, and only a macro can declare a name that starts with `$`.
-- A file that imports both `Dependencies` and rule.codes' `Dependency` finds the names `Dependency` and `withDependencies` ambiguous. `Dependencies` does not re-export `Dependency`.
-- A context that `prepareDependencies` sets is not the mode that rule.codes code reads: it is a prepared value of Point-Free's key. A context that `withDependencies` sets is.
-- spi `CachedValues.lock`: the cache's state is a value in a `Mutex`, and no lock is held while a value is made, so there is no lock to hand out.
-- `@_spi(Internals)`: `cachedValues.cached` holds which preparation set a dependency, not the values; the values are in the roots. Emptying `cached` by hand does not empty the roots; `resetCache()` does.
-- The floor is that of rule.codes: Swift 6.4 and macOS, iOS, tvOS, watchOS and visionOS 27. Point-Free's 1.17.2 also asks for Swift 6.4, with macOS 12, iOS 15, tvOS 15 and watchOS 9. Linux is checked; Windows, Android and WebAssembly are not.
-- `uuid()` gives an `IETF.RFC.4122.UUID`, and `UUIDGenerator` does not exist. Code that reads `uuid` imports `IETF_RFC_4122_Dependency` where it names the generator's members; `Dependencies` does not re-export it, because that module re-exports `Dependency`.
-- `prepareDependencies` of `date`, `uuid`, `withRandomNumberGenerator`, `locale`, `preferredLocales`, `timeZone`, `continuousClock` and `suspendingClock` sets Point-Free's key, not the value that rule.codes code reads. `withDependencies` sets both.
-- The default `testValue` of `continuousClock` and `suspendingClock` is rule.codes' immediate clock. It does not report an issue as `UnimplementedClock` does, and the default `testValue` of `withRandomNumberGenerator` is seeded, not the system generator.
+- missing `DependencyValues.$_current`: Point-Free's `_current` is a `@TaskLocal`, so its `$_current` is a `TaskLocal` that binds a scope of its own. Here the scope is `Dependency.Scope`, and `_current` is a computed property. Use `withDependencies { $0 = values } operation: { }` where Point-Free's code calls `DependencyValues.$_current.withValue(values) { }`. Swift does not take a property wrapper on a static property here, and only a macro can declare a name that starts with `$`.
+- spi `CachedValues.lock`: the cache's state is a value in a `Mutex`, and no lock is held while a value is made, so there is no lock to hand out. `cachedValues.cached` holds which preparation set a dependency, not the values; the values are in the roots. Emptying `cached` by hand does not empty the roots; `resetCache()` does.
 
 ## License
 

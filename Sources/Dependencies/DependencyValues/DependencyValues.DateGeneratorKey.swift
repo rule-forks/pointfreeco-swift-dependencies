@@ -19,10 +19,6 @@
 
     extension DependencyValues.DateGeneratorKey {
         static var liveValue: DateGenerator { DateGenerator(Lowered.value(.live) { $0.now }) }
-
-        static var previewValue: DateGenerator { DateGenerator(Lowered.value(.preview) { $0.now }) }
-
-        static var testValue: DateGenerator { DateGenerator(Lowered.value(.test) { $0.now }) }
     }
 
     extension Clock.Wall {

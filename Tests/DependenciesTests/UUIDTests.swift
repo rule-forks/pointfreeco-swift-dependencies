@@ -8,8 +8,8 @@ final class UUIDDependencyTests: XCTestCase {
     withDependencies {
       $0.uuid = .incrementing
     } operation: {
-      XCTAssertEqual(self.uuid(), UUID(uuidString: "00000000-0000-0000-0000-000000000000")?.ietf)
-      XCTAssertEqual(self.uuid(), UUID(uuidString: "00000000-0000-0000-0000-000000000001")?.ietf)
+      XCTAssertEqual(self.uuid(), UUID(uuidString: "00000000-0000-0000-0000-000000000000"))
+      XCTAssertEqual(self.uuid(), UUID(uuidString: "00000000-0000-0000-0000-000000000001"))
     }
   }
 

@@ -3,22 +3,20 @@ import Random_Dependency
 
 extension DependencyValues {
     public var withRandomNumberGenerator: WithRandomNumberGenerator {
-        get { WithRandomNumberGenerator(shared: self[RandomKey.self]) }
+        get { self[WithRandomNumberGeneratorKey.self] }
         set {
-            self[RandomKey.self] = newValue.shared
+            self[WithRandomNumberGeneratorKey.self] = newValue
             if !DependencyValues.isPreparing { storage.random = newValue.shared }
         }
     }
 
-    fileprivate enum RandomKey: DependencyKey {}
+    fileprivate enum WithRandomNumberGeneratorKey: DependencyKey {}
 }
 
-extension DependencyValues.RandomKey {
-    static var liveValue: Random.Shared { Lowered.value(.live) { $0.random } }
-
-    static var previewValue: Random.Shared { Lowered.value(.preview) { $0.random } }
-
-    static var testValue: Random.Shared { Lowered.value(.test) { $0.random } }
+extension DependencyValues.WithRandomNumberGeneratorKey {
+    static var liveValue: WithRandomNumberGenerator {
+        WithRandomNumberGenerator(shared: Lowered.value(.live) { $0.random })
+    }
 }
 
 public struct WithRandomNumberGenerator: Sendable {
