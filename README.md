@@ -48,7 +48,7 @@ swift package config set-mirror --original https://github.com/pointfreeco/swift-
 
 A dependency that names a version of the upstream then takes this fork's `main` as well, because the root package names that branch. A scratch package on Linux with Swift 6.4.2 proved these lines on 14 December 2026: with the mirror it builds, and without it SwiftPM refuses two packages with the same modules.
 
-Name the branch `main`: there are no version tags until rule.codes' packages have theirs. It needs Swift 6.4 and macOS, iOS, tvOS, watchOS or visionOS 27; it was tested on macOS only. The scratch package above built it on Linux. The traits are Point-Free's: `Clocks`, `CombineSchedulers`, `Foundation` and `FoundationNetworking`, all on by default.
+Name the branch `main`: there are no version tags until rule.codes' packages have theirs. It needs Swift 6.4 and macOS, iOS, tvOS, watchOS or visionOS 27, or Linux; its tests pass on macOS and on Linux. The traits are Point-Free's: `Clocks`, `CombineSchedulers`, `Foundation` and `FoundationNetworking`, all on by default.
 
 No rule.codes package depends on this one.
 
@@ -58,8 +58,7 @@ No rule.codes package depends on this one.
 - A file that imports both `Dependencies` and rule.codes' `Dependency` finds the names `Dependency` and `withDependencies` ambiguous. `Dependencies` does not re-export `Dependency`.
 - A context that `prepareDependencies` sets is not the mode that rule.codes code reads: it is a prepared value of Point-Free's key. A context that `withDependencies` sets is.
 - `@_spi(Internals)`: `cachedValues.cached` holds which preparation set a dependency, not the values; the values are in the roots. Emptying `cached` by hand does not empty the roots; `resetCache()` does.
-- The floor is that of rule.codes: Swift 6.4 and macOS, iOS, tvOS, watchOS and visionOS 27. Point-Free's 1.17.2 also asks for Swift 6.4, with macOS 12, iOS 15, tvOS 15 and watchOS 9. Linux, Windows, Android and WebAssembly are not checked.
-
+- The floor is that of rule.codes: Swift 6.4 and macOS, iOS, tvOS, watchOS and visionOS 27. Point-Free's 1.17.2 also asks for Swift 6.4, with macOS 12, iOS 15, tvOS 15 and watchOS 9. Linux is checked; Windows, Android and WebAssembly are not.
 - `uuid()` gives an `IETF.RFC.4122.UUID`, and `UUIDGenerator` does not exist. Code that reads `uuid` imports `IETF_RFC_4122_Dependency` where it names the generator's members; `Dependencies` does not re-export it, because that module re-exports `Dependency`.
 - `prepareDependencies` of `date`, `uuid`, `withRandomNumberGenerator`, `locale`, `preferredLocales`, `timeZone`, `continuousClock` and `suspendingClock` sets Point-Free's key, not the value that rule.codes code reads. `withDependencies` sets both.
 - The default `testValue` of `continuousClock` and `suspendingClock` is rule.codes' immediate clock. It does not report an issue as `UnimplementedClock` does, and the default `testValue` of `withRandomNumberGenerator` is seeded, not the system generator.
