@@ -24,12 +24,12 @@
     }
 
     private final class UnimplementedURLProtocol: URLProtocol {
-        override class func canInit(with request: URLRequest) -> Bool {
+        override static func canInit(with request: URLRequest) -> Bool {
             reportIssue(#"Unimplemented: @Dependency(\.urlSession)"#)
             return true
         }
 
-        override class func canonicalRequest(for request: URLRequest) -> URLRequest {
+        override static func canonicalRequest(for request: URLRequest) -> URLRequest {
             reportIssue(#"Unimplemented: @Dependency(\.urlSession)"#)
             return request
         }
