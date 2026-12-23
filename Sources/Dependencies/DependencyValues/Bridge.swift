@@ -46,12 +46,12 @@ extension DependencyValues.SuspendingKey {
 }
 
 @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
-private func bridged(_ clock: some _Concurrency::Clock<Duration>) -> any Clock.Nonsending<Duration> {
+private func bridged(_ clock: some _Concurrency::Clock<Duration>) -> any Clock.`Protocol`<Duration> {
     Bridge(clock)
 }
 
 @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
-private struct Bridge<Base: _Concurrency::Clock & Sendable>: Clock.Nonsending where Base.Duration == Duration {
+private struct Bridge<Base: _Concurrency::Clock & Sendable>: Clock.`Protocol` where Base.Duration == Duration {
 
     let base: Base
 
