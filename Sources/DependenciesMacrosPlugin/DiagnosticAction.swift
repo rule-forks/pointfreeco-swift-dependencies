@@ -77,7 +77,7 @@ extension InitializerClauseSyntax {
     func diagnose(
         _ attribute: AttributeSyntax,
         context: some MacroExpansionContext
-    ) throws -> DiagnosticAction {
+    ) throws(DiagnosticsError) -> DiagnosticAction {
         guard let closure = self.value.as(ClosureExprSyntax.self)
         else {
             var diagnostics: [Diagnostic] = [
