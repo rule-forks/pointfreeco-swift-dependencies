@@ -73,11 +73,7 @@ public struct Dependency<Value>: _HasInitialValues {
     }
 }
 
-#if compiler(>=6)
-    extension Dependency: Sendable {}
-#else
-    extension Dependency: @unchecked Sendable {}
-#endif
+extension Dependency: Sendable {}
 
 #if canImport(SwiftUI)
     extension Dependency: DynamicProperty {
