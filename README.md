@@ -60,7 +60,7 @@ No rule.codes package depends on this one.
 
 ## What differs from Point-Free's package
 
-- missing `DependencyValues.$_current`: Point-Free's `_current` is a `@TaskLocal`, so its `$_current` is a `TaskLocal` that binds a scope of its own. Here the scope is `Dependency.Scope`, and `_current` is a computed property. Use `withDependencies { $0 = values } operation: { }` where Point-Free's code calls `DependencyValues.$_current.withValue(values) { }`. Swift does not take a property wrapper on a static property here, and only a macro can declare a name that starts with `$`.
+- `DependencyValues.$_current` does not exist. Point-Free's `_current` is a `@TaskLocal`, so its `$_current` is a `TaskLocal` that binds a scope of its own. Here the scope is `Dependency.Scope`, and `_current` is a computed property. Use `withDependencies { $0 = values } operation: { }` where Point-Free's code calls `DependencyValues.$_current.withValue(values) { }`. Swift does not take a property wrapper on a static property here, and only a macro can declare a name that starts with `$`.
 - spi `CachedValues.lock`: the cache's state is a value in a `Mutex`, and no lock is held while a value is made, so there is no lock to hand out. `cachedValues.cached` holds which preparation set a dependency, not the values; the values are in the roots. Emptying `cached` by hand does not empty the roots; `resetCache()` does.
 
 ## License
