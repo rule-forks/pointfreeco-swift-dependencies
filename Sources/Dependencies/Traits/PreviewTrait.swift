@@ -74,7 +74,7 @@
 
     extension DependenciesPreviewModifier {
         private struct Preparation {
-            let id = UUID()
+            let id = UInt64.random(in: .min ... .max)
             let previewID: PreviewID
             var hasRendered = false
         }

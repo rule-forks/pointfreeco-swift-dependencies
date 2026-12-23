@@ -114,7 +114,7 @@ extension DependencyValues {
     public static var _current: DependencyValues {
         _Current().get()
     }
-    @TaskLocal static var preparationID: Foundation.UUID?
+    @TaskLocal static var preparationID: UInt64?
     static var isPreparing: Bool {
         preparationID != nil
     }

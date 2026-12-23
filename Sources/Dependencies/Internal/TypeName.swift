@@ -1,5 +1,3 @@
-import Foundation
-
 @usableFromInline
 func typeName(_ type: Any.Type) -> String {
     var name = _typeName(type, qualified: true)
@@ -8,9 +6,5 @@ func typeName(_ type: Any.Type) -> String {
     }
     return
         name
-        .replacingOccurrences(
-            of: #"\(unknown context at \$[[:xdigit:]]+\)\."#,
-            with: "",
-            options: .regularExpression
-        )
+        .replacing(/\(unknown context at \$[[:xdigit:]]+\)\./, with: "")
 }

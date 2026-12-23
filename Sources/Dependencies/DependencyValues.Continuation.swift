@@ -1,20 +1,19 @@
 import ConcurrencyExtras
-import Foundation
 import IssueReporting
 
 public func prepareDependencies<R>(
     _ updateValues: (inout DependencyValues) throws -> R
 ) rethrows -> R {
-    try prepareDependencies(preparationID: UUID(), updateValues)
+    try prepareDependencies(preparationID: .random(in: .min ... .max), updateValues)
 }
 
 func prepareDependencies<R>(
-    preparationID: UUID,
+    preparationID: UInt64,
     _ updateValues: (inout DependencyValues) throws -> R
 ) rethrows -> R {
     var dependencies = DependencyValues._current
     #if canImport(SwiftUI)
-        if Thread.isPreviewAppEntryPoint {
+        if isPreviewAppEntryPoint {
             dependencies = DependencyValues()
         }
     #endif

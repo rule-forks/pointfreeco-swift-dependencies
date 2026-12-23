@@ -1,6 +1,5 @@
 import Dependency
 import Environment_Dependency
-public import Foundation
 import IssueReporting
 
 #if os(Windows)
@@ -18,6 +17,6 @@ import IssueReporting
 
 extension CachedValues {
     public struct CachedValue {
-        let preparationID: Foundation.UUID?
+        let preparationID: UInt64?
     }
 }
