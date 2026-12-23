@@ -13,6 +13,7 @@ public import IssueReporting
     import Musl
 #endif
 
+// SAFETY: `lock` guards `cached`, `roots` and `prepared`; this package holds it at every use, as SPI users must.
 @_spi(Internals)
 public final class CachedValues: @unchecked Sendable {
     public struct CacheKey: Hashable, Sendable {
