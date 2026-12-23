@@ -36,12 +36,8 @@ extension DependencyValues {
 }
 
 @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
-private func bridged(_ clock: any _Concurrency::Clock<Duration>) -> any Clock.Nonsending<Duration> {
-    func wrap<Base: _Concurrency::Clock & Sendable>(_ base: Base) -> any Clock.Nonsending<Duration>
-    where Base.Duration == Duration {
-        Bridge(base)
-    }
-    return wrap(clock)
+private func bridged(_ clock: some _Concurrency::Clock<Duration>) -> any Clock.Nonsending<Duration> {
+    Bridge(clock)
 }
 
 @available(iOS 16, macOS 13, tvOS 16, watchOS 9, *)
