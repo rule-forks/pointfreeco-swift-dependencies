@@ -1,3 +1,4 @@
+import ConcurrencyExtras
 import IssueReporting
 
 extension DependencyValues {
@@ -24,13 +25,34 @@ extension FireAndForget {
     }
 }
 
+private final class FireAndForgetTasks: Sendable {
+    // SAFETY: a lock, not an actor, so the operation's task starts from the caller's own task,
+    // with its task locals, before `start` returns. It owns both fields.
+    private let running = LockIsolated((next: 0, tasks: [Int: Task<Void, any Swift.Error>]()))
+}
+
+extension FireAndForgetTasks {
+    func start(
+        name: String?,
+        priority: TaskPriority?,
+        operation: @Sendable @escaping () async throws -> Void
+    ) {
+        self.running.withValue { running in
+            let id = running.next
+            running.next &+= 1
+            running.tasks[id] = Task(name: name, priority: priority) {
+                defer { self.running.withValue { $0.tasks[id] = nil } }
+                try await operation()
+            }
+        }
+    }
+}
+
+private let fireAndForgetTasks = FireAndForgetTasks()
+
 extension FireAndForgetKey {
     public static let liveValue = FireAndForget { name, priority, operation in
-        #if compiler(>=6.2)
-            _ = Task(name: name, priority: priority) { try await operation() }
-        #else
-            _ = Task(priority: priority) { try await operation() }
-        #endif
+        fireAndForgetTasks.start(name: name, priority: priority, operation: operation)
     }
     public static let testValue = FireAndForget { name, priority, operation in
         #if compiler(>=6.2)

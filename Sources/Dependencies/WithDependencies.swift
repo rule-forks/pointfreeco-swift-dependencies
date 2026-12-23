@@ -365,14 +365,10 @@ extension DependencyObjects {
             dependencyValues: DependencyValues._current
         )
         self.storage.withValue { [id = ObjectIdentifier(object)] storage in
-            storage[id] = dependencyObject
-            Task {
-                self.storage.withValue { storage in
-                    for (id, object) in storage where object.isNil {
-                        storage.removeValue(forKey: id)
-                    }
-                }
+            for (id, object) in storage where object.isNil {
+                storage.removeValue(forKey: id)
             }
+            storage[id] = dependencyObject
         }
     }
 
@@ -383,7 +379,7 @@ extension DependencyObjects {
             .first?
             .initialValues
             ?? self.storage.withValue({ [id = ObjectIdentifier(object)] in
-                $0[id]?.dependencyValues
+                $0[id].flatMap { $0.isNil ? nil : $0.dependencyValues }
             })
     }
 }
