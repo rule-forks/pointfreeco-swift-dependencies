@@ -1,6 +1,5 @@
 import Dependency
 import Environment_Dependency
-import Foundation
 import IssueReporting
 
 #if os(Windows)

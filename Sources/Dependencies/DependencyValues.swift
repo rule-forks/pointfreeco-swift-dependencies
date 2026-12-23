@@ -103,7 +103,7 @@ extension DependencyValues {
         }
         guard __Dependency.Scope.chosen != nil else { return (root, nil) }
         let isRead = cachedValues.cached[cacheKey] != nil || cachedValues.keeps(DependencyContextKey.self, cacheKey: cacheKey)
-        let context = isRead ? cachedValues.value(for: DependencyContextKey.self, context: defaultContext) : defaultContext
+        let context = isRead ? cachedValues.value(context: defaultContext, for: DependencyContextKey.self) : defaultContext
         return (root, context.mode)
     }
 }
@@ -143,8 +143,8 @@ extension DependencyValues {
                 let context =
                     self.storage.mode.map(DependencyContext.init)
                     ?? self.cachedValues.value(
-                        for: DependencyContextKey.self,
                         context: defaultContext,
+                        for: DependencyContextKey.self,
                         fileID: fileID,
                         filePath: filePath,
                         function: function,
@@ -155,8 +155,8 @@ extension DependencyValues {
                 switch context {
                 case .live, .preview:
                     return self.cachedValues.value(
-                        for: Key.self,
                         context: context,
+                        for: Key.self,
                         fileID: fileID,
                         filePath: filePath,
                         function: function,
@@ -170,8 +170,8 @@ extension DependencyValues {
                         currentDependency.name = function
                         return Self.$currentDependency.withValue(currentDependency) {
                             cachedValues.value(
-                                for: Key.self,
                                 context: context,
+                                for: Key.self,
                                 fileID: fileID,
                                 filePath: filePath,
                                 function: function,
@@ -181,8 +181,8 @@ extension DependencyValues {
                         }
                     #else
                         return self.cachedValues.value(
-                            for: Key.self,
                             context: context,
+                            for: Key.self,
                             fileID: fileID,
                             filePath: filePath,
                             function: function,

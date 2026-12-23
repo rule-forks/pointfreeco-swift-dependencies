@@ -348,6 +348,7 @@ private final class DependencyObjects: Sendable {
     internal init() {}
 }
 
+// SAFETY: immutable after init but for the weak `object`, which the runtime clears atomically and is only tested for nil.
 private struct DependencyObject: @unchecked Sendable {
     private weak var object: AnyObject?
     let dependencyValues: DependencyValues

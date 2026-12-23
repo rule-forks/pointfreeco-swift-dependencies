@@ -62,18 +62,7 @@ extension DependencyValues {
                     "/* property name */"
                 }
             }
-            fatalError(
-                """
-                Could not cast '\(type(of: existential as Any))' to '\(Concrete.self)'. Make sure to \
-                override the dependency in your test or suite traits:
-
-                  @Suite(
-                    .dependencies {
-                      $0.\(propertyDescription) = \(Concrete.self)(/* ... */)
-                    }
-                  )
-                """
-            )
+            castFailed(of: existential, to: Concrete.self, property: propertyDescription)
         }
         return value
     }
@@ -85,19 +74,54 @@ extension DependencyValues {
         let existential = self[Key.self]
         guard let value = existential as? Concrete
         else {
-            fatalError(
-                """
-                Could not cast '\(type(of: existential as Any))' to '\(Concrete.self)'. Make sure to \
-                override the dependency in your test or suite traits:
-
-                  @Suite(
-                    .dependencies {
-                      $0.[\(Key.self).self] = \(Concrete.self)(/* ... */)
-                    }
-                  )
-                """
-            )
+            castFailed(of: existential, to: Concrete.self, key: Key.self)
         }
         return value
     }
+}
+
+private func castFailed(
+    of existential: Any,
+    to concrete: Any.Type,
+    property: String,
+    file: StaticString = #file,
+    line: UInt = #line
+) -> Never {
+    fatalError(
+        """
+        Could not cast '\(type(of: existential))' to '\(concrete)'. Make sure to \
+        override the dependency in your test or suite traits:
+
+          @Suite(
+            .dependencies {
+              $0.\(property) = \(concrete)(/* ... */)
+            }
+          )
+        """,
+        file: file,
+        line: line
+    )
+}
+
+private func castFailed(
+    of existential: Any,
+    to concrete: Any.Type,
+    key: Any.Type,
+    file: StaticString = #file,
+    line: UInt = #line
+) -> Never {
+    fatalError(
+        """
+        Could not cast '\(type(of: existential))' to '\(concrete)'. Make sure to \
+        override the dependency in your test or suite traits:
+
+          @Suite(
+            .dependencies {
+              $0.[\(key).self] = \(concrete)(/* ... */)
+            }
+          )
+        """,
+        file: file,
+        line: line
+    )
 }
