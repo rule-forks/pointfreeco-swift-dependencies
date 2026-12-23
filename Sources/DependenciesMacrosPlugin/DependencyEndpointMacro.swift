@@ -294,7 +294,7 @@ extension VariableDeclSyntax {
 
 extension AttributeSyntax {
     var methodArgument: TokenSyntax? {
-        get throws {
+        get throws(DiagnosticsError) {
             guard
                 let arguments = self.arguments?.as(LabeledExprListSyntax.self),
                 arguments.count == 1,
