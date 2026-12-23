@@ -96,15 +96,12 @@ extension DependencyContext {
 extension DependencyValues {
     var binding: (root: __DependencyContext.Root?, mode: __Dependency.Scope.Mode?) {
         let cachedValues = cachedValues
-        cachedValues.lock.lock()
-        defer { cachedValues.lock.unlock() }
         let cacheKey = CachedValues.CacheKey(id: TypeIdentifier(DependencyContextKey.self), context: defaultContext)
-        let root = cacheKey.root == nil ? cachedValues.root(for: cacheKey) : nil
+        let (root, isRead) = cachedValues.binding(for: cacheKey)
         if let mode = storage.mode {
             return (root, mode)
         }
         guard __Dependency.Scope.chosen != nil else { return (root, nil) }
-        let isRead = cachedValues.cached[cacheKey] != nil || cachedValues.keeps(DependencyContextKey.self, cacheKey: cacheKey)
         let context = isRead ? cachedValues.value(context: defaultContext, for: DependencyContextKey.self) : defaultContext
         return (root, context.mode)
     }
@@ -197,18 +194,13 @@ extension DependencyValues {
             return self.storage[CachedValues.Slot<Key, CachedValues.Scoped>.self]
         }
         set {
-            guard DependencyValues.isPreparing else {
+            guard let preparationID = DependencyValues.preparationID else {
                 self.storage[CachedValues.Slot<Key, CachedValues.Scoped>.self] = newValue
                 return
             }
-            cachedValues.lock.lock()
-            defer { cachedValues.lock.unlock() }
+            let context = context
             let cacheKey = CachedValues.CacheKey(id: TypeIdentifier(key), context: context)
-            let preparation = cachedValues.cached[cacheKey]?.preparationID
-            guard
-                (preparation == nil && !cachedValues.keeps(Key.self, cacheKey: cacheKey))
-                    || (preparation != nil && preparation == DependencyValues.preparationID)
-                    || (context == .preview && preparation == nil)
+            guard cachedValues.prepare(newValue, for: key, cacheKey: cacheKey, preparationID: preparationID)
             else {
                 if context != .preview {
                     #if DEBUG
@@ -266,7 +258,6 @@ extension DependencyValues {
                 }
                 return
             }
-            cachedValues.prepare(newValue, for: Key.self, cacheKey: cacheKey)
         }
     }
 

@@ -1,7 +1,7 @@
 import Dependency
 import Environment_Dependency
-public import Foundation
 import IssueReporting
+import Synchronization
 
 #if os(Windows)
     import WinSDK
@@ -13,82 +13,113 @@ import IssueReporting
     import Musl
 #endif
 
-// SAFETY: `lock` guards `cached`, `roots` and `prepared`; this package holds it at every use, as SPI users must.
 @_spi(Internals)
-public final class CachedValues: @unchecked Sendable {
-    // SAFETY: dependencies are read synchronously, so no actor; recursive, as making one value may read another.
-    public let lock = NSRecursiveLock()
-    public var cached = [CacheKey: CachedValue]()
-    private var roots = [TestContext.Testing.Test.ID?: __DependencyContext.Root]()
-    private var prepared = [ObjectIdentifier: __DependencyContext.Root]()
+public final class CachedValues: Sendable {
+    // SAFETY: dependencies are read synchronously, so no actor; it is held only to look and to store, never while a value is made.
+    private let state = Mutex(State())
 }
 
 extension CachedValues {
     @TaskLocal static var own: __DependencyContext.Root?
+    @TaskLocal private static var making: Set<CacheKey> = []
 
     static var bound: __DependencyContext.Root? {
         let root = __DependencyContext.root
         return root === __DependencyContext.Root.process || root === own ? nil : root
     }
 
+    public var cached: [CacheKey: CachedValue] {
+        get { state.withLock { $0.preparations }.mapValues { CachedValue(preparationID: $0) } }
+        set {
+            let preparations = newValue.compactMapValues { $0.preparationID }
+            state.withLock { $0.preparations = preparations }
+        }
+    }
+
     public func resetCache() {
-        lock.lock()
-        defer { lock.unlock() }
-        cached = [:]
-        prepared = [:]
-        let roots = self.roots
-        self.roots = [:]
-        for root in roots.values {
-            root.clear()
+        let (roots, prepared) = state.withLock { state in
+            let dropped = (state.roots, state.prepared)
+            state.preparations = [:]
+            state.roots = [:]
+            state.prepared = [:]
+            return dropped
         }
-    }
-
-    func root(for cacheKey: CacheKey) -> __DependencyContext.Root {
-        if let bound = CachedValues.bound {
-            return bound
-        }
-        if let root = roots[cacheKey.testIdentifier] {
-            return root
-        }
-        let root = __DependencyContext.Root(mode: defaultContext.mode)
-        roots[cacheKey.testIdentifier] = root
-        return root
-    }
-
-    func rooted<R>(_ cacheKey: CacheKey, _ operation: () throws -> R) rethrows -> R {
-        let root = root(for: cacheKey)
-        guard cacheKey.root == nil else { return try operation() }
-        return try __DependencyContext.$root.withValue(root) {
-            try CachedValues.$own.withValue(root, operation: operation)
-        }
-    }
-
-    func keeps<Key: TestDependencyKey>(_ key: Key.Type, cacheKey: CacheKey) -> Bool {
-        let root = root(for: cacheKey)
-        return switch cacheKey.context {
-        case .live: root.keeps(Slot<Key, Live>.self, mode: .live)
-        case .preview: root.keeps(Slot<Key, Preview>.self, mode: .preview)
-        case .test: root.keeps(Slot<Key, Test>.self, mode: .test)
-        }
-    }
-
-    func prepare<Key: TestDependencyKey>(_ value: Key.Value, for key: Key.Type, cacheKey: CacheKey) {
-        rooted(cacheKey) {
-            Dependency::prepareDependencies {
-                switch cacheKey.context {
-                case .live: $0[Slot<Key, Live>.self] = value
-                case .preview: $0[Slot<Key, Preview>.self] = value
-                case .test: $0[Slot<Key, Test>.self] = value
-                }
+        withExtendedLifetime(prepared) {
+            for root in roots.values {
+                root.clear()
             }
         }
-        record(cacheKey)
     }
 
-    private func record(_ cacheKey: CacheKey) {
-        cached[cacheKey] = CachedValue(preparationID: DependencyValues.preparationID)
-        if let bound = CachedValues.bound {
-            prepared[ObjectIdentifier(bound)] = bound
+    private func rooted<R>(_ root: __DependencyContext.Root, _ cacheKey: CacheKey, _ operation: () -> R) -> R {
+        guard cacheKey.root == nil else { return operation() }
+        return __DependencyContext.$root.withValue(root) {
+            CachedValues.$own.withValue(root, operation: operation)
+        }
+    }
+
+    func binding(for cacheKey: CacheKey) -> (root: __DependencyContext.Root?, isRead: Bool) {
+        let bound = CachedValues.bound
+        let mode = defaultContext.mode
+        let isMaking = CachedValues.making.contains(cacheKey)
+        return state.withLock { state in
+            let root = state.root(for: cacheKey, bound: bound, mode: mode)
+            let isRead =
+                state.preparations[cacheKey] != nil
+                || state.isRead(DependencyContextKey.self, cacheKey, in: root, isMaking: isMaking)
+            return (cacheKey.root == nil ? root : nil, isRead)
+        }
+    }
+
+    func prepare<Key: TestDependencyKey>(
+        _ value: Key.Value,
+        for key: Key.Type,
+        cacheKey: CacheKey,
+        preparationID: UInt64
+    ) -> Bool {
+        let bound = CachedValues.bound
+        let mode = defaultContext.mode
+        let isMaking = CachedValues.making.contains(cacheKey)
+        var replaced: Key.Value?
+        let isPrepared = state.withLock { state in
+            let root = state.root(for: cacheKey, bound: bound, mode: mode)
+            if let preparation = state.preparations[cacheKey] {
+                guard preparation == preparationID else { return false }
+            } else if cacheKey.context != .preview {
+                guard !state.isRead(key, cacheKey, in: root, isMaking: isMaking) else { return false }
+            }
+            rooted(root, cacheKey) {
+                Dependency::prepareDependencies { values in
+                    switch cacheKey.context {
+                    case .live: replaced = values.replace(Slot<Key, Live>.self, with: value)
+                    case .preview: replaced = values.replace(Slot<Key, Preview>.self, with: value)
+                    case .test: replaced = values.replace(Slot<Key, Test>.self, with: value)
+                    }
+                }
+            }
+            state.record(cacheKey, preparationID: preparationID, bound: bound)
+            return true
+        }
+        withExtendedLifetime(replaced) {}
+        return isPrepared
+    }
+
+    private func startReading<Key: TestDependencyKey>(
+        _ key: Key.Type,
+        _ cacheKey: CacheKey
+    ) -> (root: __DependencyContext.Root, isFirst: Bool) {
+        let bound = CachedValues.bound
+        let mode = defaultContext.mode
+        let preparationID = DependencyValues.preparationID
+        return state.withLock { state in
+            let root = state.root(for: cacheKey, bound: bound, mode: mode)
+            guard state.preparations[cacheKey] == nil, !root.keeps(key, context: cacheKey.context)
+            else { return (root, false) }
+            if let preparationID, state.reading[cacheKey] == nil {
+                state.record(cacheKey, preparationID: preparationID, bound: bound)
+            }
+            state.reading[cacheKey, default: 0] += 1
+            return (root, true)
         }
     }
 
@@ -101,15 +132,12 @@ extension CachedValues {
         line: UInt = #line,
         column: UInt = #column
     ) -> Key.Value {
-        lock.lock()
-        defer { lock.unlock() }
-
-        return withIssueContext(fileID: fileID, filePath: filePath, line: line, column: column) {
+        withIssueContext(fileID: fileID, filePath: filePath, line: line, column: column) {
             let cacheKey = CacheKey(id: TypeIdentifier(key), context: context)
             #if DEBUG
                 if context == .live,
                     !DependencyValues.isSetting,
-                    cached[cacheKey]?.preparationID == nil,
+                    state.withLock({ $0.preparations[cacheKey] }) == nil,
                     !(key is any DependencyKey.Type)
                 {
                     reportIssue(
@@ -172,19 +200,37 @@ extension CachedValues {
 
             var values = __Dependency.Scope.current
             values.mode = context.mode
-            let isFirstRead =
-                DependencyValues.isPreparing && cached[cacheKey] == nil && !keeps(Key.self, cacheKey: cacheKey)
-            let value = rooted(cacheKey) {
-                switch context {
-                case .live: values[Slot<Key, Live>.self]
-                case .preview: values[Slot<Key, Preview>.self]
-                case .test: values[Slot<Key, Test>.self]
+            let (root, isFirst) = startReading(key, cacheKey)
+            func read() -> Key.Value {
+                rooted(root, cacheKey) {
+                    switch context {
+                    case .live: values[Slot<Key, Live>.self]
+                    case .preview: values[Slot<Key, Preview>.self]
+                    case .test: values[Slot<Key, Test>.self]
+                    }
                 }
             }
-            if isFirstRead {
-                record(cacheKey)
-            }
-            return value
+            guard isFirst else { return read() }
+            defer { state.withLock { $0.finishReading(cacheKey) } }
+            return CachedValues.$making.withValue(CachedValues.making.union([cacheKey]), operation: read)
         }
+    }
+}
+
+extension __DependencyContext.Root {
+    func keeps<Key: TestDependencyKey>(_ key: Key.Type, context: DependencyContext) -> Bool {
+        switch context {
+        case .live: keeps(CachedValues.Slot<Key, CachedValues.Live>.self, mode: .live)
+        case .preview: keeps(CachedValues.Slot<Key, CachedValues.Preview>.self, mode: .preview)
+        case .test: keeps(CachedValues.Slot<Key, CachedValues.Test>.self, mode: .test)
+        }
+    }
+}
+
+extension __Dependency.Values {
+    fileprivate mutating func replace<Key: __Dependency.Key>(_ key: Key.Type, with value: Key.Value) -> Key.Value? {
+        let replaced = contains(key) ? self[key] : nil
+        self[key] = value
+        return replaced
     }
 }
