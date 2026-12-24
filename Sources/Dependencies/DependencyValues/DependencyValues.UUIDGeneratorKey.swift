@@ -1,13 +1,13 @@
 #if Foundation
     public import Foundation
-    import IETF_RFC_4122_Dependency
+    import IETF_RFC_9562_Dependency
 
     extension DependencyValues {
         public var uuid: UUIDGenerator {
             get { self[UUIDGeneratorKey.self] }
             set {
                 self[UUIDGeneratorKey.self] = newValue
-                if !DependencyValues.isPreparing { storage.uuid = IETF.RFC.`4122`.UUID.Generator(newValue) }
+                if !DependencyValues.isPreparing { storage.uuid = IETF.RFC.`9562`.UUID.Generator(newValue) }
             }
         }
 
@@ -18,9 +18,9 @@
         static var liveValue: UUIDGenerator { UUIDGenerator(Lowered.value(.live) { $0.uuid }) }
     }
 
-    extension IETF.RFC.`4122`.UUID.Generator {
+    extension IETF.RFC.`9562`.UUID.Generator {
         fileprivate init(_ uuid: UUIDGenerator) {
-            self.init { IETF.RFC.`4122`.UUID(bytes: uuid().uuid) }
+            self.init { IETF.RFC.`9562`.UUID(bytes: uuid().uuid) }
         }
     }
 
@@ -33,7 +33,7 @@
     }
 
     extension UUIDGenerator {
-        fileprivate init(_ generator: IETF.RFC.`4122`.UUID.Generator) {
+        fileprivate init(_ generator: IETF.RFC.`9562`.UUID.Generator) {
             self.init { UUID(uuid: generator().bytes) }
         }
 
@@ -42,7 +42,7 @@
         }
 
         public static var incrementing: Self {
-            Self(IETF.RFC.`4122`.UUID.Generator.incrementing)
+            Self(IETF.RFC.`9562`.UUID.Generator.incrementing)
         }
 
         public func callAsFunction() -> UUID {
