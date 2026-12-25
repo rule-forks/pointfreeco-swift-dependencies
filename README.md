@@ -55,6 +55,8 @@ swift package config set-mirror --original https://github.com/pointfreeco/swift-
 
 A dependency that names a version of the upstream then takes this fork's `main` as well, because the root package names that branch. A scratch package on Linux with Swift 6.4.2 proved these lines on 14 December 2026: with the mirror it builds, and without it SwiftPM refuses two packages with the same modules.
 
+On Apple platforms a mirror helps only where the package that takes the original declares version 27 too: SwiftPM refuses a package that depends on one with a higher minimum version than its own. Most libraries declare a lower one, and such a library needs a fork of its own before it can stand beside this one there. Linux has no such limit.
+
 Name the branch `main`: there are no version tags until rule.codes' packages have theirs. It needs Swift 6.4 and macOS, iOS, tvOS, watchOS or visionOS 27, or Linux. Point-Free's 1.17.2 also asks for Swift 6.4, with macOS 12, iOS 15, tvOS 15 and watchOS 9. Windows, Android and WebAssembly are not checked. The traits are Point-Free's: `Clocks`, `CombineSchedulers`, `Foundation` and `FoundationNetworking`, all on by default.
 
 No rule.codes package depends on this one.
