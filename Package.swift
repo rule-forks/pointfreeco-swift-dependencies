@@ -31,7 +31,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/random", branch: "main", traits: ["Dependency"]),
         .package(url: "https://github.com/rule-codes/locale", branch: "main", traits: ["Dependency"]),
         .package(url: "https://github.com/rule-codes/time", branch: "main", traits: ["Dependency"]),
-        .package(url: "https://github.com/rule-codes/ietf-rfc-9562", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-9562", branch: "main", traits: ["Dependency"]),
         .package(url: "https://github.com/rule-forks/pointfreeco-combine-schedulers", branch: "main"),
         .package(url: "https://github.com/rule-forks/pointfreeco-swift-clocks", branch: "main"),
         .package(url: "https://github.com/rule-forks/pointfreeco-swift-concurrency-extras", branch: "main"),
