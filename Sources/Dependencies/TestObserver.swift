@@ -82,11 +82,14 @@ let testObserver: Void = {
         var pRegisterTestObserver: RegisterTestObserver? = nil
 
         #if os(Windows)
-            let hModule = LoadLibraryA("DependenciesTestObserver.dll")
-            if let hModule,
-                let pAddress = GetProcAddress(hModule, "$s24DependenciesTestObserver08registerbC0yyyyXCF")
+            let hModule = unsafe LoadLibraryA("DependenciesTestObserver.dll")
+            if let hModule = unsafe hModule,
+                let pAddress = unsafe GetProcAddress(hModule, "$s24DependenciesTestObserver08registerbC0yyyyXCF")
             {
-                pRegisterTestObserver = unsafeBitCast(pAddress, to: RegisterTestObserver.self)
+                pRegisterTestObserver = unsafe unsafeBitCast(
+                    unsafeBitCast(pAddress, to: OpaquePointer.self),
+                    to: RegisterTestObserver.self
+                )
             }
         #else
             let hModule: UnsafeMutableRawPointer? = unsafe dlopen("libDependenciesTestObserver.so", RTLD_NOW)
