@@ -1,5 +1,5 @@
-import ConcurrencyExtras
 import IssueReporting
+import Synchronization
 
 extension DependencyValues {
     public var fireAndForget: FireAndForget {
@@ -28,7 +28,7 @@ extension FireAndForget {
 private final class FireAndForgetTasks: Sendable {
     // SAFETY: a lock, not an actor, so the operation's task starts from the caller's own task,
     // with its task locals, before `start` returns. It owns both fields.
-    private let running = LockIsolated((next: 0, tasks: [Int: Task<Void, any Swift.Error>]()))
+    private let running = Mutex((next: 0, tasks: [Int: Task<Void, any Swift.Error>]()))
 }
 
 extension FireAndForgetTasks {
@@ -37,11 +37,11 @@ extension FireAndForgetTasks {
         priority: TaskPriority?,
         operation: @Sendable @escaping () async throws -> Void
     ) {
-        self.running.withValue { running in
+        self.running.withLock { running in
             let id = running.next
             running.next &+= 1
             running.tasks[id] = Task(name: name, priority: priority) {
-                defer { self.running.withValue { $0.tasks[id] = nil } }
+                defer { self.running.withLock { $0.tasks[id] = nil } }
                 try await operation()
             }
         }

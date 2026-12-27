@@ -4,7 +4,7 @@ import IssueReporting
 extension CachedValues {
     struct State {
         var preparations = [CacheKey: UInt64]()
-        var roots = [TestContext.Testing.Test.ID?: __DependencyContext.Root]()
+        var roots = [CachedValues.Owner: __DependencyContext.Root]()
         var prepared = [ObjectIdentifier: __DependencyContext.Root]()
         var reading = [CacheKey: Int]()
     }
@@ -16,11 +16,15 @@ extension CachedValues.State {
         bound: __DependencyContext.Root?,
         mode: __Dependency.Scope.Mode
     ) -> __DependencyContext.Root {
-        if let root = bound ?? roots[cacheKey.testIdentifier] {
+        if let bound {
+            return bound
+        }
+        let owner = CachedValues.Owner(cacheKey.testIdentifier)
+        if let root = roots[owner] {
             return root
         }
         let root = __DependencyContext.Root(mode: mode)
-        roots[cacheKey.testIdentifier] = root
+        roots[owner] = root
         return root
     }
 
