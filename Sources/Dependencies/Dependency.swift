@@ -58,13 +58,13 @@ public struct Dependency<Value>: _HasInitialValues {
                 currentDependency.column = column
                 return DependencyValues.$currentDependency.withValue(currentDependency) {
                     let dependencies = initialValues.merging(DependencyValues._current)
-                    return _Current().withValue(dependencies) {
+                    return _Current().read(in: dependencies) {
                         DependencyValues._current[keyPath: keyPath]
                     }
                 }
             #else
                 let dependencies = initialValues.merging(DependencyValues._current)
-                return _Current().withValue(dependencies) {
+                return _Current().read(in: dependencies) {
                     DependencyValues._current[keyPath: keyPath]
                 }
             #endif

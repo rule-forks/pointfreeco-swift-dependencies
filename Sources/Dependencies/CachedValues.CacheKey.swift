@@ -22,17 +22,23 @@ extension CachedValues {
         let testIdentifier: TestContext.Testing.Test.ID?
         let root: ObjectIdentifier?
 
-        init(id: TypeIdentifier, context: DependencyContext) {
+        init(
+            id: TypeIdentifier,
+            context: DependencyContext,
+            testIdentifier: TestContext.Testing.Test.ID? = CacheKey.currentTestIdentifier
+        ) {
             self.id = id
             self.context = context
+            self.testIdentifier = testIdentifier
             self.root = CachedValues.bound.map { ObjectIdentifier($0) }
-            switch TestContext.current {
-            case .swiftTesting(.some(let testing)):
-                self.testIdentifier = testing.test.id
-
-            default:
-                self.testIdentifier = nil
-            }
         }
+    }
+}
+
+extension CachedValues.CacheKey {
+    static var currentTestIdentifier: TestContext.Testing.Test.ID? {
+        if let reading = CachedValues.own?.reading { return reading.testIdentifier }
+        guard case .swiftTesting(.some(let testing)) = TestContext.current else { return nil }
+        return testing.test.id
     }
 }

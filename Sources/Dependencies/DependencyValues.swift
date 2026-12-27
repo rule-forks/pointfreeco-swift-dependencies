@@ -94,16 +94,27 @@ extension DependencyContext {
 }
 
 extension DependencyValues {
-    var binding: (root: __DependencyContext.Root?, mode: __Dependency.Scope.Mode?) {
+    var binding: (own: CachedValues.Own?, mode: __Dependency.Scope.Mode?) {
         let cachedValues = cachedValues
-        let cacheKey = CachedValues.CacheKey(id: TypeIdentifier(DependencyContextKey.self), context: defaultContext)
+        let testIdentifier = CachedValues.CacheKey.currentTestIdentifier
+        let cacheKey = CachedValues.CacheKey(
+            id: TypeIdentifier(DependencyContextKey.self),
+            context: defaultContext,
+            testIdentifier: testIdentifier
+        )
         let (root, isRead) = cachedValues.binding(for: cacheKey)
+        let own = root.map { CachedValues.Own(root: $0, reading: CachedValues.Reading(testIdentifier: testIdentifier)) }
         if let mode = storage.mode {
-            return (root, mode)
+            return (own, mode)
         }
-        guard __Dependency.Scope.chosen != nil else { return (root, nil) }
-        let context = isRead ? cachedValues.value(context: defaultContext, for: DependencyContextKey.self) : defaultContext
-        return (root, context.mode)
+        guard __Dependency.Scope.chosen != nil else { return (own, nil) }
+        guard isRead else { return (own, defaultContext.mode) }
+        let context = cachedValues.value(
+            context: defaultContext,
+            for: DependencyContextKey.self,
+            testIdentifier: testIdentifier
+        )
+        return (own, context.mode)
     }
 }
 
@@ -118,7 +129,7 @@ extension DependencyValues {
 
     @_spi(Internals)
     public var cachedValues: CachedValues {
-        get { storage[CachedValues.Key.self] }
+        get { storage.contains(CachedValues.Key.self) ? storage[CachedValues.Key.self] : CachedValues.Key.liveValue }
         set { storage[CachedValues.Key.self] = newValue }
     }
 
@@ -139,11 +150,13 @@ extension DependencyValues {
         get {
             guard self.storage.contains(CachedValues.Slot<Key, CachedValues.Scoped>.self)
             else {
+                let testIdentifier = CachedValues.CacheKey.currentTestIdentifier
                 let context =
                     self.storage.mode.map(DependencyContext.init)
                     ?? self.cachedValues.value(
                         context: defaultContext,
                         for: DependencyContextKey.self,
+                        testIdentifier: testIdentifier,
                         fileID: fileID,
                         filePath: filePath,
                         function: function,
@@ -156,6 +169,7 @@ extension DependencyValues {
                     return self.cachedValues.value(
                         context: context,
                         for: Key.self,
+                        testIdentifier: testIdentifier,
                         fileID: fileID,
                         filePath: filePath,
                         function: function,
@@ -171,6 +185,7 @@ extension DependencyValues {
                             cachedValues.value(
                                 context: context,
                                 for: Key.self,
+                                testIdentifier: testIdentifier,
                                 fileID: fileID,
                                 filePath: filePath,
                                 function: function,
@@ -182,6 +197,7 @@ extension DependencyValues {
                         return self.cachedValues.value(
                             context: context,
                             for: Key.self,
+                            testIdentifier: testIdentifier,
                             fileID: fileID,
                             filePath: filePath,
                             function: function,
@@ -283,7 +299,9 @@ extension DependencyValues {
         var values = self
         let cachedValues = cachedValues
         values.storage = storage.merging(other.storage)
-        values.cachedValues = cachedValues
+        if values.cachedValues !== cachedValues {
+            values.cachedValues = cachedValues
+        }
         return values
     }
 

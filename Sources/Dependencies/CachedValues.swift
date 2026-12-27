@@ -20,12 +20,12 @@ public final class CachedValues: Sendable {
 }
 
 extension CachedValues {
-    @TaskLocal static var own: __DependencyContext.Root?
+    @TaskLocal static var own: Own?
     @TaskLocal private static var making: Set<CacheKey> = []
 
     static var bound: __DependencyContext.Root? {
         let root = __DependencyContext.root
-        return root === __DependencyContext.Root.process || root === own ? nil : root
+        return root === __DependencyContext.Root.process || root === own?.root ? nil : root
     }
 
     public var cached: [CacheKey: CachedValue] {
@@ -53,8 +53,26 @@ extension CachedValues {
 
     private func rooted<R>(_ root: __DependencyContext.Root, _ cacheKey: CacheKey, _ operation: () -> R) -> R {
         guard cacheKey.root == nil else { return operation() }
-        return __DependencyContext.$root.withValue(root) {
-            CachedValues.$own.withValue(root, operation: operation)
+        return Own(root: root).bound(operation)
+    }
+
+    private func kept<Key: TestDependencyKey>(_ key: Key.Type, _ cacheKey: CacheKey) -> Key.Value? {
+        #if DEBUG
+            guard cacheKey.context != .live || key is any DependencyKey.Type else { return nil }
+        #endif
+        let current = __DependencyContext.root
+        let root = CachedValues.bound ?? state.withLock { $0.roots[CachedValues.Owner(cacheKey.testIdentifier)] }
+        guard root === current, current.keeps(key, context: cacheKey.context) else { return nil }
+        return read(key, context: cacheKey.context)
+    }
+
+    private func read<Key: TestDependencyKey>(_ key: Key.Type, context: DependencyContext) -> Key.Value {
+        var values = __Dependency.Scope.current
+        values.mode = context.mode
+        return switch context {
+        case .live: values[Slot<Key, Live>.self]
+        case .preview: values[Slot<Key, Preview>.self]
+        case .test: values[Slot<Key, Test>.self]
         }
     }
 
@@ -126,14 +144,18 @@ extension CachedValues {
     func value<Key: TestDependencyKey>(
         context: DependencyContext,
         for key: Key.Type,
+        testIdentifier: TestContext.Testing.Test.ID?,
         fileID: StaticString = #fileID,
         filePath: StaticString = #filePath,
         function: StaticString = #function,
         line: UInt = #line,
         column: UInt = #column
     ) -> Key.Value {
-        withIssueContext(fileID: fileID, filePath: filePath, line: line, column: column) {
-            let cacheKey = CacheKey(id: TypeIdentifier(key), context: context)
+        let cacheKey = CacheKey(id: TypeIdentifier(key), context: context, testIdentifier: testIdentifier)
+        if let kept = kept(key, cacheKey) {
+            return kept
+        }
+        return withIssueContext(fileID: fileID, filePath: filePath, line: line, column: column) {
             #if DEBUG
                 if context == .live,
                     !DependencyValues.isSetting,
@@ -198,21 +220,12 @@ extension CachedValues {
                 }
             #endif
 
-            var values = __Dependency.Scope.current
-            values.mode = context.mode
             let (root, isFirst) = startReading(key, cacheKey)
-            func read() -> Key.Value {
-                rooted(root, cacheKey) {
-                    switch context {
-                    case .live: values[Slot<Key, Live>.self]
-                    case .preview: values[Slot<Key, Preview>.self]
-                    case .test: values[Slot<Key, Test>.self]
-                    }
-                }
-            }
-            guard isFirst else { return read() }
+            guard isFirst else { return rooted(root, cacheKey) { read(key, context: context) } }
             defer { state.withLock { $0.finishReading(cacheKey) } }
-            return CachedValues.$making.withValue(CachedValues.making.union([cacheKey]), operation: read)
+            return CachedValues.$making.withValue(CachedValues.making.union([cacheKey])) {
+                rooted(root, cacheKey) { read(key, context: context) }
+            }
         }
     }
 }

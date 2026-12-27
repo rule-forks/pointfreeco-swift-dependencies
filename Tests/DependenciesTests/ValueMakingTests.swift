@@ -1,4 +1,5 @@
 import Dependencies
+import DependenciesTestSupport
 import Foundation
 import IssueReporting
 import Synchronization
@@ -97,6 +98,43 @@ import Testing
         }
     }
 
+    @Test func `values made apart keep defaults of their own`() {
+        @Dependency(Kept.self) var here
+        let apart = DependencyValues()
+        let kept = apart[Kept.self]
+        #expect(kept !== here)
+        withDependencies {
+            $0 = apart
+        } operation: {
+            @Dependency(Kept.self) var inside
+            #expect(inside === kept)
+            #expect(here !== kept)
+        }
+        #expect(apart[Kept.self] === kept)
+    }
+
+    @Test func `a default is kept for each context`() {
+        @Dependency(Kept.self) var kept
+        let test = kept
+        let live = withDependencies {
+            $0.context = .live
+        } operation: {
+            kept
+        }
+        #expect(live !== test)
+        #expect(kept === test)
+    }
+
+    @Test func `the issue of a default names the read that made it, once`() {
+        let reporter = Reporter()
+        withIssueReporters([reporter]) {
+            @Dependency(Reporting.self) var reporting; let line = #line
+            #expect(reporting.number == 0)
+            #expect(reporting.number == 0)
+            #expect(reporter.lines.withLock { $0 } == [UInt(line)])
+        }
+    }
+
     @Test func `a replaced value may read a dependency when it ends`() {
         withDependencies {
             $0.context = .live
@@ -110,6 +148,33 @@ import Testing
             #expect(Reading.ended.withLock { $0 } == ["inner"])
         }
     }
+}
+
+@Suite(.dependency(Scoped(name: "suite")))
+struct ValuesOfATestInAScopeTests {
+    @Test(arguments: [false, true]) func `a test inside the scope of its suite keeps defaults of its own`(first: Bool) {
+        @Dependency(Scoped.self) var scoped
+        @Dependency(Owned.self) var owned
+        #expect(scoped.name == "suite")
+        #expect(owned.test == Test.current?.id)
+    }
+
+    @Test func `another test inside that scope keeps its own`() {
+        @Dependency(Owned.self) var owned
+        #expect(owned.test == Test.current?.id)
+    }
+}
+
+private struct Scoped: DependencyKey {
+    var name: String
+    static var liveValue: Scoped { Scoped(name: "live") }
+    static var testValue: Scoped { Scoped(name: "test") }
+}
+
+private struct Owned: DependencyKey {
+    var test: Test.ID?
+    static var liveValue: Owned { Owned(test: Test.current?.id) }
+    static var testValue: Owned { liveValue }
 }
 
 private func onThreads(_ count: Int, _ operation: @escaping @Sendable (Int) -> Void) {
@@ -192,6 +257,19 @@ private struct Own: DependencyKey {
     static var testValue: Own { liveValue }
 }
 
+private final class Kept: DependencyKey, Sendable {
+    static var liveValue: Kept { Kept() }
+    static var testValue: Kept { Kept() }
+}
+
+private struct Reporting: TestDependencyKey {
+    var number: Int
+    static var testValue: Reporting {
+        reportIssue("made")
+        return Reporting(number: 0)
+    }
+}
+
 private struct Ending: DependencyKey {
     var object: Reading?
     static var liveValue: Ending { Ending(object: nil) }
@@ -210,6 +288,7 @@ private final class Reading: Sendable {
 
 private final class Reporter: IssueReporter {
     let messages = Mutex([String]())
+    let lines = Mutex([UInt]())
 
     func reportIssue(
         _ message: @autoclosure () -> String?,
@@ -221,5 +300,6 @@ private final class Reporter: IssueReporter {
     ) {
         let message = message() ?? ""
         messages.withLock { $0.append(message) }
+        lines.withLock { $0.append(line) }
     }
 }
