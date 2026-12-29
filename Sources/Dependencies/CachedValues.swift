@@ -56,12 +56,19 @@ extension CachedValues {
         return Own(root: root).bound(operation)
     }
 
-    private func kept<Key: TestDependencyKey>(_ key: Key.Type, _ cacheKey: CacheKey) -> Key.Value? {
+    private func found(_ cacheKey: CacheKey) -> __DependencyContext.Root? {
+        CachedValues.bound ?? state.withLock { $0.roots[CachedValues.Owner(cacheKey.testIdentifier)] }
+    }
+
+    private func kept<Key: TestDependencyKey>(
+        _ key: Key.Type,
+        _ cacheKey: CacheKey,
+        in root: __DependencyContext.Root?
+    ) -> Key.Value? {
         #if DEBUG
             guard cacheKey.context != .live || key is any DependencyKey.Type else { return nil }
         #endif
         let current = __DependencyContext.root
-        let root = CachedValues.bound ?? state.withLock { $0.roots[CachedValues.Owner(cacheKey.testIdentifier)] }
         guard root === current, current.keeps(key, context: cacheKey.context) else { return nil }
         return read(key, context: cacheKey.context)
     }
@@ -124,13 +131,14 @@ extension CachedValues {
 
     private func startReading<Key: TestDependencyKey>(
         _ key: Key.Type,
-        _ cacheKey: CacheKey
+        _ cacheKey: CacheKey,
+        in found: __DependencyContext.Root?
     ) -> (root: __DependencyContext.Root, isFirst: Bool) {
         let bound = CachedValues.bound
         let mode = defaultContext.mode
         let preparationID = DependencyValues.preparationID
         return state.withLock { state in
-            let root = state.root(for: cacheKey, bound: bound, mode: mode)
+            let root = found ?? state.root(for: cacheKey, bound: bound, mode: mode)
             guard state.preparations[cacheKey] == nil, !root.keeps(key, context: cacheKey.context)
             else { return (root, false) }
             if let preparationID, state.reading[cacheKey] == nil {
@@ -152,7 +160,8 @@ extension CachedValues {
         column: UInt = #column
     ) -> Key.Value {
         let cacheKey = CacheKey(id: TypeIdentifier(key), context: context, testIdentifier: testIdentifier)
-        if let kept = kept(key, cacheKey) {
+        let found = found(cacheKey)
+        if let kept = kept(key, cacheKey, in: found) {
             return kept
         }
         return withIssueContext(fileID: fileID, filePath: filePath, line: line, column: column) {
@@ -220,7 +229,7 @@ extension CachedValues {
                 }
             #endif
 
-            let (root, isFirst) = startReading(key, cacheKey)
+            let (root, isFirst) = startReading(key, cacheKey, in: found)
             guard isFirst else { return rooted(root, cacheKey) { read(key, context: context) } }
             defer { state.withLock { $0.finishReading(cacheKey) } }
             return CachedValues.$making.withValue(CachedValues.making.union([cacheKey])) {
