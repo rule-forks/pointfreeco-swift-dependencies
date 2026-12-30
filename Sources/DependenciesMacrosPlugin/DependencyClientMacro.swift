@@ -268,7 +268,7 @@ extension DependencyClientMacro {
 
             #if DEBUG
             func \(probeName)() {}
-            #sourceLocation(file: \(location.file), line: \(location.line))
+            #sourceLocation(file: \(location.directiveFile), line: \(location.line))
             #IsolationCheck(client: \(probeName))
             #sourceLocation()
             #endif
