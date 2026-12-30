@@ -1,8 +1,8 @@
 # pointfreeco-swift-dependencies
 
-Building this package gives a work under the AGPL 3.0 (`LICENSE`) or under rule.codes' commercial licence, sold at https://rule.codes.
+A fork of [pointfreeco/swift-dependencies](https://github.com/pointfreeco/swift-dependencies) 1.17.2: its API over rule.codes' packages. Not affiliated with pointfreeco.
 
-A fork of `pointfreeco/swift-dependencies`. Not affiliated with `pointfreeco`.
+The original is the work of pointfreeco, under the MIT licence, and is available at the link above. Its code in this fork keeps that licence and its notice (`LICENSE-MIT`). rule.codes' own code is under the AGPL 3.0 only, so the package as a whole is under the AGPL 3.0 (`LICENSE`), or under the [commercial licence](https://rule.codes/licence), which is not on sale yet.
 
 The API of Point-Free's [swift-dependencies](https://github.com/pointfreeco/swift-dependencies) 1.17.2, over rule.codes' [dependency](https://github.com/rule-codes/dependency).
 
@@ -72,6 +72,11 @@ No rule.codes package depends on this one.
 - `DependencyValues.$_current` does not exist. Point-Free's `_current` is a `@TaskLocal`, so its `$_current` is a `TaskLocal` that binds a scope of its own. Here the scope is `Dependency.Scope`, and `_current` is a computed property. Use `withDependencies { $0 = values } operation: { }` where Point-Free's code calls `DependencyValues.$_current.withValue(values) { }`. Swift does not take a property wrapper on a static property here, and only a macro can declare a name that starts with `$`.
 - spi `CachedValues.lock`: the cache's state is a value in a `Mutex`, and no lock is held while a value is made, so there is no lock to hand out. `cachedValues.cached` holds which preparation set a dependency, not the values; the values are in the roots. Emptying `cached` by hand does not empty the roots; `resetCache()` does.
 
+## Notice
+
+The names, documentation and the code marked above as Point-Free's are Point-Free's, under the MIT licence in `LICENSE-MIT`. Each file that comes from the upstream keeps its header.
+
 ## License
 
-This package's own code is under AGPL 3.0 only, in `LICENSE`. rule.codes sells a commercial licence for it at https://rule.codes. The names, documentation and the code marked above as Point-Free's are Point-Free's, under the MIT licence in `LICENSE-MIT`. Each file that comes from the upstream keeps its header.
+- rule.codes' own code: the AGPL 3.0 only (`LICENSE`), or the [commercial licence](https://rule.codes/licence), which is not on sale yet.
+- The original's code: the MIT licence (`LICENSE-MIT`).
